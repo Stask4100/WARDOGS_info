@@ -17,8 +17,15 @@
     board: ["Д", "Дошка розгортання", "#c9cbb4"]
   };
   // Шари: [id, назва, увімкнено за замовчуванням]
-  const LAYERS = [["relief", "Ігрова карта", 1], ["grid", "Сітка 1 км", 1], ["zones", "Місця Control Zone", 1], ["bases", "Бази фракцій", 1],
-    ["towers", "Вежі", 1], ["buildings", "Контури будівель", 0], ["vendors", "Вендори й гаражі", 0], ["fuel", "Заправки", 1]];
+  const LAYERS = [["relief", "Ігрова карта", 1], ["grid", "Сітка 1 км", 1], ["zones", "Control Zone", 1], ["bases", "Штаби фракцій", 1],
+    ["towers", "Вежі", 1], ["spawns", "Додаткові точки спавну", 0], ["fuel", "Заправки", 0], ["vendors", "Вендори й гаражі", 0], ["buildings", "Контури будівель", 0]];
+  // Головний штаб кожної фракції (за qrts.ru); решта точок спавну фракції — окремий шар
+  const HQ = {
+    bakurani:  { Valkyra: [118.37, 70.49], Manticore: [39.68, 77.48], Lonestar: [87.06, 32.72] },
+    ozeti:     { Valkyra: [137.88, 67.26], Manticore: [68.42, 87.86], Lonestar: [83.68, 31.04] },
+    zestafona: { Valkyra: [38.90, 124.86], Manticore: [105.05, 115.29], Lonestar: [68.24, 66.32] }
+  };
+  let hq = [], spawns = [];
   const HINTS = {
     pan: "Тягни карту мишкою, колесо — зум. На телефоні — одним пальцем тягнути, двома зумити.",
     ruler: "Клікай точки маршруту — побачиш довжину кожного відрізка, загальну і профіль висот під картою. Esc — скинути.",
@@ -59,8 +66,21 @@
   }
 
   // ---------- панель шарів і радіусів ----------
-  $("mLayers").innerHTML = LAYERS.map(([id, name]) => `<label class="chk"><input type="checkbox" data-l="${id}"${layer[id] ? " checked" : ""}> ${name}</label>`).join("") +
-    `<span class="legend">${Object.values(MARK).map(([l, n, c]) => `<span><b style="color:${c}">${l}</b> ${n}</span>`).join("")}</span>`;
+  $("mLayers").innerHTML = LAYERS.map(([id, name]) => `<label class="chk"><input type="checkbox" data-l="${id}"${layer[id] ? " checked" : ""}> ${name}</label>`).join("");
+  $("mLegend").innerHTML = `<span><i style="background:#6cc4ff"></i>Valkyra</span><span><i style="background:#8fd16a"></i>Manticore</span><span><i style="background:#ffcf5a"></i>Lonestar</span><span><i class="dia"></i>Вежа</span>` +
+    Object.values(MARK).map(([l, n, c]) => `<span><b style="color:${c}">${l}</b>${n}</span>`).join("");
+  // колір і затемнення карти (запамʼятовується)
+  try { const t = JSON.parse(localStorage.getItem("wardogs-map-tint") || "null"); if (t) { $("mSat").value = t[0]; $("mDark").value = t[1]; } } catch (e) {}
+  function tintLabels() {
+    const v = +$("mSat").value;
+    $("mSatOut").textContent = v <= 20 ? "сіра, як у грі" : v >= 95 ? "повний колір" : v + "%";
+    $("mDarkOut").textContent = $("mDark").value + "%";
+  }
+  ["mSat", "mDark"].forEach(id => $(id).addEventListener("input", () => {
+    tintLabels(); draw();
+    try { localStorage.setItem("wardogs-map-tint", JSON.stringify([$("mSat").value, $("mDark").value])); } catch (e) {}
+  }));
+  tintLabels();
   $("mLayers").addEventListener("change", e => { const l = e.target.dataset.l; if (l) { layer[l] = e.target.checked; draw(); } });
   $("mRadius").innerHTML =
     `<optgroup label="Відстань">${[300, 500, 1000, 2000].map(r => `<option value="${r}">${fmtM(r)}</option>`).join("")}</optgroup>` +
@@ -68,9 +88,12 @@
   $("mapTabs").innerHTML = MAPS.map((m, i) => `<button type="button" data-i="${i}">${esc(m.n)}</button>`).join("");
 
   function fit() {
-    view.s = Math.min(W, H) / SIZE * .96;
-    view.ox = (W - SIZE * view.s) / 2;
-    view.oy = (H - SIZE * view.s) / 2;
+    // на широкому екрані — між панеллю інструментів зліва і панеллю шарів справа
+    const left = W > 900 ? 100 : 0, right = W > 900 ? 310 : 0, top = W > 700 ? 56 : 60, bottom = W > 700 ? 10 : 150;
+    const aw = W - left - right, ah = H - top - bottom;
+    view.s = Math.min(aw, ah) / SIZE * .98;
+    view.ox = left + (aw - SIZE * view.s) / 2;
+    view.oy = top + (ah - SIZE * view.s) / 2;
   }
 
   // ---------- тайли ігрової карти ----------
@@ -134,6 +157,16 @@
     geo = GEO[m.key] || null;
     SIZE = geo ? geo.size : 163.84;
     heights = geo ? decodeHeights(geo.heights) : null;
+    hq = []; spawns = [];
+    if (geo) {
+      const ref = HQ[m.key] || {};
+      for (const f of ["Valkyra", "Manticore", "Lonestar"]) {
+        const list = geo.bases.filter(b => b[0] === f);
+        if (!list.length) continue;
+        const r = ref[f], best = r ? list.reduce((a, b) => Math.hypot(b[1] - r[0], b[2] - r[1]) < Math.hypot(a[1] - r[0], a[2] - r[1]) ? b : a) : list[0];
+        hq.push(best); list.filter(b => b !== best).forEach(b => spawns.push(b));
+      }
+    }
     $("mapTabs").querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.i === i));
     ruler = []; circles = [];
     try { marks = JSON.parse(localStorage.getItem("wardogs-marks-" + m.key) || "[]"); } catch (e) { marks = []; }
@@ -150,8 +183,17 @@
     ctx.fillStyle = "#161d13"; ctx.fillRect(0, 0, W, H);
     const [x0, y0] = toScreen(0, SIZE), side = SIZE * view.s;
     ctx.fillStyle = "#24301f"; ctx.fillRect(x0, y0, side, side);
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, side, side); ctx.clip(); // тайли трохи ширші за карту — обрізаю по її краю
     if (layer.relief && geo && geo.tiles) { ctx.imageSmoothingQuality = "high"; drawTiles(); }
     else if (img && layer.relief) { ctx.imageSmoothingQuality = "high"; ctx.drawImage(img, x0, y0, side, side); }
+    if (layer.relief && (img || (geo && geo.tiles))) {
+      // знебарвлення (як сіра карта в грі) і затемнення
+      const gray = 1 - $("mSat").value / 100, dark = $("mDark").value / 100;
+      if (gray > 0) { ctx.globalCompositeOperation = "saturation"; ctx.globalAlpha = gray; ctx.fillStyle = "#808080"; ctx.fillRect(x0, y0, side, side); }
+      if (dark > 0) { ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = dark; ctx.fillStyle = "#000"; ctx.fillRect(x0, y0, side, side); }
+      ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+    }
+    ctx.restore();
     ctx.strokeStyle = "#8f9580"; ctx.lineWidth = 1.5; ctx.strokeRect(x0, y0, side, side);
 
     if (layer.grid) {
@@ -167,8 +209,8 @@
       const ly = Math.max(10, Math.min(H - 10, y0 + 10)), lx = Math.max(12, Math.min(W - 12, x0 + 12));
       for (let i = 0; i < 16; i++) {
         const c = x0 + (i + .5) * cell * view.s, r = y0 + (15 - i + .5) * cell * view.s;
-        if (c > lx + 18 && c < W - 10) label(String.fromCharCode(65 + i), c, ly);
-        if (r > 20 && r < H - 10) label(String(i + 1), lx, r);
+        if (c > 10 && c < W - 10) label(String.fromCharCode(65 + i), c, ly);
+        if (r > ly + 18 && r < H - 10) label(String(i + 1), lx, r);
       }
     }
 
@@ -186,7 +228,8 @@
     }
 
     // місця Control Zone
-    if (geo && layer.zones) geo.zones.forEach(([name, weight, x, y, r, hr], zi) => {
+    const activeZones = geo ? geo.zones.filter(z => z[1] > 0) : [];
+    if (geo && layer.zones) activeZones.forEach(([name, weight, x, y, r, hr], zi) => {
       const [sx, sy] = toScreen(x, y);
       ctx.setLineDash(weight ? [] : [6, 6]);
       ctx.strokeStyle = weight ? "rgba(255,90,60,.95)" : "rgba(255,90,60,.5)"; ctx.lineWidth = 2;
@@ -195,14 +238,14 @@
       ctx.setLineDash([]);
       if (view.s > 6) { ctx.beginPath(); ctx.arc(sx, sy, hr * view.s, 0, Math.PI * 2); ctx.stroke(); }
       if (view.s > 14) { // підписи розкладаю по верхній дузі, щоб не накладались
-        const ang = -Math.PI / 2 + (zi - (geo.zones.length - 1) / 2) * .55;
-        label(name + (weight ? "" : " (не в ротації)"), sx + Math.cos(ang) * r * view.s, sy + Math.sin(ang) * r * view.s - 12, "#ff9a85");
+        const ang = -Math.PI / 2 + (zi - (activeZones.length - 1) / 2) * .55;
+        label(name, sx + Math.cos(ang) * r * view.s, sy + Math.sin(ang) * r * view.s - 12, "#ff9a85");
       }
     });
 
-    if (geo && layer.zones && view.s <= 14 && geo.zones.length) {
-      const z = geo.zones[0], [sx, sy] = toScreen(z[2], z[3]);
-      label("Можливі місця Control Zone", sx, sy - (z[4] + 1.5) * view.s - 10, "#ff9a85");
+    if (geo && layer.zones && view.s <= 14 && activeZones.length) {
+      const z = activeZones[0], [sx, sy] = toScreen(z[2], z[3]);
+      label(`Control Zone · ${activeZones.length} можливі місця`, sx, sy - (z[4] + 1.5) * view.s - 10, "#ff9a85");
     }
 
     // кола дальності
@@ -232,10 +275,16 @@
     });
 
     // бази
-    if (geo && layer.bases) geo.bases.forEach(([f, x, y]) => {
+    if (layer.spawns) spawns.forEach(([f, x, y]) => {
       const [sx, sy] = toScreen(x, y);
-      dot(sx, sy, "#161d13", 10); dot(sx, sy, FCOL[f], 8);
-      label(f, sx, sy - 20, FCOL[f]);
+      dot(sx, sy, "#161d13", 6); dot(sx, sy, FCOL[f], 4.5);
+      if (view.s > 8) label("спавн " + f, sx, sy - 14, FCOL[f]);
+    });
+    if (layer.bases) hq.forEach(([f, x, y]) => {
+      const [sx, sy] = toScreen(x, y);
+      ctx.fillStyle = "#161d13"; ctx.fillRect(sx - 10, sy - 10, 20, 20);
+      ctx.fillStyle = FCOL[f]; ctx.fillRect(sx - 8, sy - 8, 16, 16);
+      label("Штаб " + f, sx, sy - 22, FCOL[f]);
     });
 
     // мої мітки
@@ -288,8 +337,8 @@
     if (h != null) t += ` · висота ${Math.round(h)} м`;
     const f = $("mBase").value;
     if (f && geo) {
-      const near = geo.bases.filter(b => b[0] === f).map(b => dist([b[1], b[2]], cursor));
-      if (near.length) t += ` · до бази ${fmtM(Math.min(...near))}`;
+      const near = hq.filter(b => b[0] === f).map(b => dist([b[1], b[2]], cursor));
+      if (near.length) t += ` · до штабу ${fmtM(Math.min(...near))}`;
     }
     if (tool === "ruler" && ruler.length) {
       const last = ruler[ruler.length - 1], hl = heightAt(...last);
@@ -401,6 +450,10 @@
   $("mReset").addEventListener("click", () => { fit(); draw(); });
   $("mClear").addEventListener("click", () => { ruler = []; circles = []; drawProfile(); draw(); readout(); });
   $("mBase").addEventListener("change", readout);
+  $("mFull").addEventListener("click", async () => {
+    const el = $("mapWrap");
+    try { document.fullscreenElement ? await document.exitFullscreen() : await el.requestFullscreen(); } catch (e) { el.classList.toggle("pseudoFull"); }
+  });
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") { ruler = []; drawProfile(); draw(); readout(); }
     if (e.key === "Backspace" && tool === "ruler" && ruler.length && document.activeElement === document.body) { ruler.pop(); drawProfile(); draw(); }
@@ -423,7 +476,7 @@
     const m = MAPS[current];
     $("mapFacts").innerHTML = `<div><b>${esc(m.towers)}</b><small>вежі</small></div><div><b>${esc(m.play)}</b><small>ігрова зона</small></div><div><b>${esc(m.range)}</b><small>дистанція боїв</small></div>`;
     $("mapZones").innerHTML = `<p class="note" style="margin-top:0">${esc(m.reg)} · ${esc(m.size)}</p>` + m.zones.map(([a, b]) => `<div class="zone"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("");
-    const zl = geo ? `<p class="note">Червоні кола — місця, де може зʼявитись Control Zone (з файлів гри), маленьке коло всередині — Hot Zone. Пунктир — місце, яке зараз не в ротації.</p>` : "";
+    const zl = geo ? `<p class="note">Червоні кола — місця, де може зʼявитись Control Zone (з файлів гри), маленьке коло всередині — Hot Zone. Квадрати — штаби фракцій; додаткові точки спавну, заправки й гаражі вмикаються в панелі «Шари».</p>` : "";
     $("mapTips").innerHTML = m.tips.map(t => `<p style="margin:0 0 8px">${esc(t)}</p>`).join("") + zl +
       `<p class="note">Вежі в активній Control Zone дають по цифрі коду. Збери всі й введи код біля своєї вежі, щоб притягнути Hot Zone до себе.</p>`;
     $("mapToCalc").textContent = `Показати урон на ${m.dist} м`;
