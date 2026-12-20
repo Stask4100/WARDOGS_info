@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Driver · WARDOGS шпаргалка</title>
+<meta name="description" content="Роль Driver у WARDOGS: як качати, збірки, зброя або техніка, спорядження і драбина розблокувань.">
+<link rel="stylesheet" href="css/style.css">
+<!-- Дані (однакові для всіх сторінок): міняй цифри в js/data/ -->
+<script src="js/data/weapons.js"></script>
+<script src="js/data/attachments.js"></script>
+<script src="js/data/vehicles.js"></script>
+<script src="js/data/equipment.js"></script>
+<script src="js/data/roles.js"></script>
+<script src="js/data/maps.js"></script>
+<script src="js/data/guides.js"></script>
+<script src="js/data/economy.js"></script>
+</head>
+<body data-page="driver">
+<script src="js/layout.js"></script>
+<main>
+<section id="roleHero" class="roleHero"></section>
+<section>
+  <div class="wrap twoCol" style="margin-top:0">
+    <div class="card"><h2>Як качати</h2><div class="xp" id="roleXp"></div></div>
+    <div class="card"><h2>Поради</h2><ul class="tips" id="roleTips"></ul></div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>Рекомендовані збірки</h2>
+    <div class="builds" id="roleBuilds"></div>
+  </div>
+</section>
+<section id="roleLoadoutBox">
+  <div class="wrap">
+    <h2>Конструктор зброї класу</h2>
+    <p class="lead">Тільки зброя цього класу і тільки ті модулі, що на неї стають. Натисни «Зібрати тут» на будь-якій збірці вище, щоб завантажити її сюди.</p>
+    <div id="roleLoadout"></div>
+  </div>
+</section>
+<section id="roleEarnBox">
+  <div class="wrap">
+    <h2>Скільки заробляєш</h2>
+    <p class="lead" id="roleEarnLead">Як рахуються гроші й досвід для цього класу. Постав свій бонус XP і кількість гравців — усі цифри нижче перерахуються.</p>
+    <div id="roleEarn"></div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2 id="roleTableTitle">Зброя ролі</h2>
+    <div class="card scroll"><table id="roleTable"></table></div>
+  </div>
+</section>
+<section id="roleGearBox">
+  <div class="wrap">
+    <h2>Спорядження ролі</h2>
+    <div class="card scroll"><table id="roleGear" class="stack"></table></div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>Драбина розблокувань</h2>
+    <p class="lead">Що відкривається на кожному рівні ролі. Спершу досягаєш рівня, потім один раз платиш за розблокування, а далі — ціну за кожне життя.</p>
+    <div class="card" id="roleLadder"></div>
+  </div>
+</section>
+</main>
+
+<script src="js/core.js"></script>
+<script src="js/widgets/loadout.js"></script>
+<script src="js/widgets/earnings.js"></script>
+<script src="js/pages/role.js"></script>
+</body>
+</html>

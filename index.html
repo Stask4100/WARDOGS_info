@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WARDOGS шпаргалка</title>
+<meta name="description" content="Фанатська шпаргалка по WARDOGS: сторінки ролей, калькулятор урону, конструктор лоадауту, зброя, механіки, карти, фарм.">
+<link rel="stylesheet" href="css/style.css">
+<!-- Дані (однакові для всіх сторінок): міняй цифри в js/data/ -->
+<script src="js/data/weapons.js"></script>
+<script src="js/data/attachments.js"></script>
+<script src="js/data/vehicles.js"></script>
+<script src="js/data/equipment.js"></script>
+<script src="js/data/roles.js"></script>
+<script src="js/data/maps.js"></script>
+<script src="js/data/guides.js"></script>
+<script src="js/data/economy.js"></script>
+</head>
+<body data-page="index">
+<script src="js/layout.js"></script>
+<main>
+<section class="homeHero">
+  <div class="wrap">
+    <h1>Усе про WARDOGS, що гра не пише</h1>
+    <p class="lead">Цифри з файлів гри й тестів спільноти: урон на відстані, вплив кожного модуля, драбини розблокувань для всіх ролей і найшвидші способи качатись.</p>
+    <div class="roleCards" id="roleCards"></div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>Інструменти</h2>
+    <div class="toolCards" id="toolCards"></div>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <h2>Що змінилось у Season 3</h2>
+    <div class="twoCol" style="margin-top:0">
+      <div class="card">
+        <h3>Оновлення 0.3.0 (12 листопада)</h3>
+        <ul class="tips">
+          <li>Нова міська карта Sabatulo з лікарнею, басейном, електростанцією і набережною.</li>
+          <li>Limited Mode: тільки ранньо-середнє спорядження, гроші й XP переносяться в усі режими.</li>
+          <li>На кожен рівень треба більше XP. Щотижневий бонус XP і знижка для тих, хто відстає в ролі.</li>
+          <li>Спільні розблокування: броня — Assault, розвантаження — Medic, рюкзаки — Support, AP-набої — Recon.</li>
+          <li>DMR кладуть беззбройного двома пострілами в корпус. Автомати й кулемети: +13% у верх грудей.</li>
+          <li>Стріла з лука летить на 50% швидше. Стаціонарні точки платять удвічі більше.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Патч 0.3.3 (10 грудня)</h3>
+        <ul class="tips">
+          <li>Урон DMR повернули до значень Season 1.</li>
+          <li>Evo-3 Ultra менше смикається, сошки сильніше гасять віддачу на SKS, SVD, M14, M249 і Evo-3.</li>
+          <li>Гранати й MMGL більше не шкодять гусеничній техніці.</li>
+          <li>Окремі сервери для гравців до 30 рівня WARDOG, бонус грошей на комʼюніті-серверах.</li>
+          <li>За вбивство поміченої цілі в Hot Zone +25% XP.</li>
+        </ul>
+        <p class="note">Season 3 закінчиться 28 січня 2027: рівні й гроші скинуться, залишок грошей стане Gold.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script src="js/core.js"></script>
+<script src="js/pages/home.js"></script>
+</body>
+</html>

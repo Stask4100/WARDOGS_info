@@ -1,0 +1,221 @@
+/* Шрифти лежать локально, тож сайт виглядає однаково й без інтернету. Oswald і Inter, ліцензія SIL OFL. */
+@font-face {font-family: 'Oswald';font-style: normal;font-display: swap;font-weight: 600;src:url('fonts/oswald-cyrillic-600-normal.woff2') format('woff2');unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
+@font-face {font-family: 'Oswald';font-style: normal;font-display: swap;font-weight: 600;src:url('fonts/oswald-latin-600-normal.woff2') format('woff2');unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face {font-family: 'Inter';font-style: normal;font-display: swap;font-weight: 400;src:url('fonts/inter-cyrillic-400-normal.woff2') format('woff2');unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
+@font-face {font-family: 'Inter';font-style: normal;font-display: swap;font-weight: 400;src:url('fonts/inter-latin-400-normal.woff2') format('woff2');unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face {font-family: 'Inter';font-style: normal;font-display: swap;font-weight: 500;src:url('fonts/inter-cyrillic-500-normal.woff2') format('woff2');unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
+@font-face {font-family: 'Inter';font-style: normal;font-display: swap;font-weight: 500;src:url('fonts/inter-latin-500-normal.woff2') format('woff2');unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face {font-family: 'Inter';font-style: normal;font-display: swap;font-weight: 600;src:url('fonts/inter-cyrillic-600-normal.woff2') format('woff2');unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
+@font-face {font-family: 'Inter';font-style: normal;font-display: swap;font-weight: 600;src:url('fonts/inter-latin-600-normal.woff2') format('woff2');unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+
+/* ===== Загальні стилі ===== */
+:root{color-scheme:light dark;--bg:light-dark(#efeadb,#1a2117);--panel:light-dark(#fffdf6,#232c1f);--line:light-dark(#d6cfb9,#38452f);--ink:light-dark(#1b2117,#ece6d2);--mute:light-dark(#5d6353,#a9ad97);--olive:light-dark(#2f3d27,#2f3d27);--acc:light-dark(#d9480f,#ff7a3d);--good:light-dark(#2f7d32,#8fd16a);--bad:light-dark(#b3261e,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+b,strong{font-weight:600}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600;line-height:1.1;margin:0 0 .4em}
+main h1,h2{font-size:clamp(30px,4.4vw,44px)}h3{font-size:22px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:8px;background:var(--acc);color:#fff;font-weight:600;text-decoration:none}
+.tips{margin:0;padding-left:20px}.tips li{margin-bottom:8px}
+a{color:var(--acc)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+section{padding:44px 0;border-top:1px solid var(--line)}
+.lead{color:var(--mute);max-width:70ch;margin:0 0 20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+select,input,button{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 10px}
+button{cursor:pointer;font-weight:600}button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=range],input[type=checkbox]{accent-color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mute);font-weight:600;white-space:nowrap}
+.num{font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.tag.c{border-color:var(--good);color:var(--good)}
+.note{font-size:13px;color:var(--mute)}
+.good{color:var(--good)}.bad{color:var(--bad)}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+
+/* ===== Шапка і навігація ===== */
+header{background:#2f3d27;color:#ece6d2}
+header .top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:end;justify-content:space-between;padding:18px 18px 12px}
+header .logo{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600;font-size:clamp(30px,4.5vw,42px);line-height:1;color:#ece6d2;text-decoration:none}
+header .logo b{color:#ff7a3d}
+header p{margin:0;color:#c9cbb4;font-size:14px}
+nav{position:sticky;top:0;z-index:5;background:#26321f;border-bottom:1px solid #3c4a33}
+nav .wrap{display:flex;flex-wrap:wrap;gap:2px;padding-block:6px}
+@media(max-width:900px){nav .wrap{flex-wrap:nowrap;overflow-x:auto}}
+nav a{flex:none;color:#ece6d2;text-decoration:none;padding:10px 11px;border-radius:8px;font-weight:500;font-size:15px}
+nav a:hover{background:#3a4a30}
+nav a[aria-current=page]{background:#ff7a3d;color:#1a2117}
+nav .sep{flex:none;align-self:center;font-size:12px;color:#8f9580;padding:0 4px 0 14px}
+@media(max-width:900px){nav{position:static}}
+
+/* ===== Калькулятор урону ===== */
+#damage{border-top:0;background:#2f3d27;color:#ece6d2;padding-top:20px}
+#damage .lead{color:#c9cbb4}
+#damage .card{background:#1f291b;border-color:#45553a;color:#ece6d2}
+#damage select,#damage input,#damage button{background:#1a2117;color:#ece6d2;border-color:#4b5b40}
+#damage label{color:#b9bca4}
+.dmgGrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+@media(max-width:860px){.dmgGrid{grid-template-columns:minmax(0,1fr)}}
+.ctrls{display:grid;gap:10px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#chart{width:100%;height:380px;display:block}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 auto;min-width:56px;padding:6px 8px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:14px;margin:6px 0 0}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+#dmgTable td,#dmgTable th{border-color:#45553a}#dmgTable th{color:#b9bca4}
+
+/* ===== Конструктор лоадауту ===== */
+.ldGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.ldGrid{grid-template-columns:minmax(0,1fr)}}
+.slots{display:grid;gap:10px}
+.stat{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px;padding:5px 0}
+.bar{height:10px;background:var(--line);border-radius:5px;position:relative;overflow:hidden}
+.bar span{position:absolute;top:0;bottom:0;border-radius:5px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.sum div{background:var(--bg);border-radius:8px;padding:10px}
+.sum b{display:block;font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600;font-size:26px;line-height:1.1}
+.sum small{color:var(--mute);font-size:13px}
+.saved{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.saved button{font-weight:500;font-size:14px}
+
+/* ===== Таблиця зброї ===== */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#wt th{cursor:pointer;user-select:none}#wt th:hover{color:var(--acc)}
+
+/* ===== Топ зброї ===== */
+.tiers{display:grid;gap:10px}
+.tier{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:stretch}
+.tier>b{display:grid;place-items:center;font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600;font-size:36px;border-radius:8px;color:#fff}
+.tier .items{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;max-width:100%}
+.chip strong{display:block;font-size:15px}
+.chip span{color:var(--mute);font-size:13px}
+.twoCol{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:20px}
+
+/* ===== Приховані механіки ===== */
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.hgrid .card h3{font-size:20px;margin-bottom:6px}
+.hgrid .card p{margin:0 0 8px;font-size:15px}
+
+/* ===== Карти ===== */
+.mapTabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.mapGrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.mapGrid{grid-template-columns:minmax(0,1fr)}}
+.zones{display:grid;gap:10px}
+.zone{border-left:4px solid var(--acc);padding:4px 0 4px 12px}
+.zone b{display:block}
+.zone span{font-size:14px;color:var(--mute)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.facts div{background:var(--bg);border-radius:8px;padding:10px}
+.facts b{display:block;font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600;font-size:24px;line-height:1.1}
+.facts small{color:var(--mute);font-size:13px}
+
+/* ===== Прокачка і фарм ===== */
+.xp{display:grid;gap:6px}
+.xprow{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 5em;gap:10px;align-items:center;font-size:14px}
+.xprow .bar{height:14px}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.roles .card h3{font-size:20px;margin-bottom:4px}
+.roles .card p{margin:0 0 6px;font-size:15px}
+
+/* ===== Футер ===== */
+footer{padding:24px 0 40px;font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
+footer p{margin:0 0 8px;max-width:90ch}
+
+/* ===== Головна ===== */
+.homeHero{background:#2f3d27;color:#ece6d2;border-top:0;padding-top:28px}
+.homeHero h1{font-size:clamp(34px,5.5vw,52px);max-width:18ch}
+.homeHero .lead{color:#c9cbb4}
+.roleCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.roleCard{position:relative;display:block;background:#1f291b;border:1px solid #45553a;border-radius:10px;padding:18px 16px 16px 22px;color:#ece6d2;text-decoration:none;overflow:hidden}
+.roleCard:hover{border-color:var(--rc)}
+.roleCard .band{position:absolute;inset:0 auto 0 0;width:8px;background:var(--rc)}
+.roleCard h3{font-size:30px;margin:0}
+.roleCard small{color:#b9bca4;font-size:14px}
+.roleCard p{font-size:15px;margin:10px 0}
+.roleCard .best{font-size:13px;color:#b9bca4}.roleCard .best b{color:#ff7a3d}
+.toolCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.toolCard{display:block;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;color:var(--ink);text-decoration:none}
+.toolCard:hover{border-color:var(--acc)}
+.toolCard p{margin:0;font-size:15px;color:var(--mute)}
+
+/* ===== Сторінка ролі ===== */
+.roleHero{background:var(--rc);color:#fff;border-top:0;padding:30px 0}
+.heroGrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:end}
+@media(max-width:760px){.heroGrid{grid-template-columns:minmax(0,1fr)}}
+.roleHero h1{font-size:clamp(48px,8vw,80px);margin:0}
+.kicker{margin:0 0 4px;font-size:14px;font-weight:600;opacity:.85}
+.heroText{font-size:17px;max-width:55ch;margin:8px 0 0}
+.heroFacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.heroFacts div{background:rgba(0,0,0,.22);border-radius:8px;padding:10px}
+.heroFacts b{display:block;font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600;font-size:28px;line-height:1.1}
+.heroFacts small{font-size:13px;opacity:.9}
+.builds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.build{border-top:5px solid var(--rc)}
+.build .kicker{color:var(--rc)}
+.build h3{font-size:28px;margin:0 0 4px}
+.build .specs{font-size:14px;color:var(--mute);margin:0 0 8px}
+.build .parts{margin:0 0 8px;padding-left:18px;font-size:14px}
+.build p{font-size:15px}
+.ladder{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px}
+.ladder li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;align-items:center;padding:8px;border-radius:8px;background:var(--bg)}
+.ladder .lv{display:grid;place-items:center;height:40px;border-radius:8px;background:var(--rc);color:#fff;font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600;font-size:22px}
+.ladder b{display:block;font-size:15px}.ladder small{color:var(--mute);font-size:13px}
+.roleLink{display:block;color:var(--ink);text-decoration:none;border-left:6px solid var(--rc)}
+.roleLink:hover{border-color:var(--rc);background:var(--bg)}
+@media(max-width:600px){.xprow{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 3em}}
+
+/* ===== Сумісність модулів (weapons.html) ===== */
+.fitGrid{columns:4 250px;column-gap:12px}
+.fitGrid .card{break-inside:avoid;margin-bottom:12px}
+.fitList{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fitList li{padding-bottom:8px;border-bottom:1px solid var(--line)}
+.fitList b{display:block;font-size:14px}
+.fitList small{display:block;font-size:12.5px;color:var(--mute)}
+.fitList small span{margin-right:6px}
+.build .warn{color:var(--bad)}
+.card h2{font-size:28px}
+
+/* ===== Інтерактивна карта (maps.html) ===== */
+.mapTools{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin:12px 0 8px}
+.mapTools .seg{display:flex;flex-wrap:wrap;gap:6px}
+.mapTools .seg button{min-width:44px}
+.mapWrap{position:relative;height:clamp(380px,min(78vh,100vw),820px);border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#161d13;touch-action:none}
+.mapWrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.mapRead,.mapHint{position:absolute;left:10px;right:10px;font-size:13px;color:#ece6d2;background:rgba(22,29,19,.82);border-radius:6px;padding:6px 10px;pointer-events:none}
+.mapRead{top:10px;font-variant-numeric:tabular-nums}
+.mapHint{bottom:44px;color:#c9cbb4}
+.mapOpts{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin:10px 0}
+.mapOpts label{min-width:0}
+.mapOpts input[type=file]{max-width:260px;font-size:14px}
+.chk{flex-direction:row;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);min-height:44px}
+.chk input{width:20px;height:20px;min-height:0}
+.savedMarks{margin:6px 0 14px;font-size:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.savedMarks .tag{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 10px}
+.savedMarks button{min-height:28px;padding:0 8px;border:0;background:none}
+
+/* ===== Заробіток (сторінки ролей) ===== */
+.econGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px;align-items:start}
+.econCtrl{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;align-items:end}
+.econCtrl .note{grid-column:1/-1;margin:0}
+.econCtrl b{color:var(--acc)}
+.econGrid h4{font-size:15px;margin:16px 0 6px}
+.econForm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-bottom:8px}
+.checks{display:flex;flex-wrap:wrap;gap:0 16px}
+.econOut{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}
+.econOut div{background:var(--bg);border-radius:8px;padding:10px}
+.econOut b{display:block;font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600;font-size:26px;line-height:1.1}
+.econOut small{color:var(--mute);font-size:13px}
+.streakHead,.streakRow{display:grid;grid-template-columns:2.5em minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;font-size:13px}
+.streakHead{color:var(--mute);margin-bottom:4px}
+.streakRow{margin-bottom:4px}
+.streakRow .bar{height:20px;border-radius:4px}
+.streakRow .bar i{position:absolute;left:6px;top:0;line-height:20px;font-style:normal;font-size:12px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.btnRow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btnRow .btn{border:0}
+.btnLine{font-size:14px}

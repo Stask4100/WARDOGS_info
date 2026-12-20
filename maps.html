@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Карти · WARDOGS шпаргалка</title>
+<meta name="description" content="Карти WARDOGS: Bakurani, Ozeti, Zestafona, Sabatulo — райони, вежі, дистанції боїв.">
+<link rel="stylesheet" href="css/style.css">
+<!-- Дані (однакові для всіх сторінок): міняй цифри в js/data/ -->
+<script src="js/data/weapons.js"></script>
+<script src="js/data/attachments.js"></script>
+<script src="js/data/vehicles.js"></script>
+<script src="js/data/equipment.js"></script>
+<script src="js/data/roles.js"></script>
+<script src="js/data/maps.js"></script>
+<script src="js/data/guides.js"></script>
+<script src="js/data/economy.js"></script>
+</head>
+<body data-page="maps">
+<script src="js/layout.js"></script>
+<main>
+<section id="maps">
+  <div class="wrap">
+    <h1>Карти</h1>
+    <p class="lead">Кожна карта — квадрат 16,4 × 16,4 км із сіткою по 1 км, але бій іде в Control Zone 2×2 км, яка щоматчу в новому місці. Міряй відстані лінійкою, став свої мітки й кола дальності зброї.</p>
+    <div class="mapTabs" id="mapTabs"></div>
+    <div class="mapTools" id="mapTools">
+      <div class="seg" id="mTool">
+        <button type="button" data-t="pan" class="on">Рух</button>
+        <button type="button" data-t="ruler">Лінійка</button>
+        <button type="button" data-t="circle">Коло дальності</button>
+        <button type="button" data-t="mark">Мітка</button>
+      </div>
+      <div class="seg">
+        <button type="button" id="mZoomIn" aria-label="Наблизити">+</button>
+        <button type="button" id="mZoomOut" aria-label="Віддалити">−</button>
+        <button type="button" id="mReset">Уся карта</button>
+        <button type="button" id="mClear">Очистити лінійку й кола</button>
+      </div>
+    </div>
+    <div class="mapWrap">
+      <canvas id="mapCanvas" aria-label="Інтерактивна карта"></canvas>
+      <div class="mapRead" id="mapRead">Наведи на карту</div>
+      <div class="mapHint" id="mapHint"></div>
+    </div>
+    <div class="mapOpts">
+      <label id="mRadiusBox">Радіус кола<select id="mRadius"></select></label>
+      <label id="mLabelBox">Назва мітки<input id="mLabel" value="Точка" maxlength="30"></label>
+      <label>Моя база (відстань до курсора)<select id="mBase"><option value="">—</option><option>Valkyra</option><option>Manticore</option><option>Lonestar</option></select></label>
+      <label class="chk"><input type="checkbox" id="mGrid" checked> Сітка 1 км</label>
+      <label class="chk"><input type="checkbox" id="mPoints" checked> Вежі й бази</label>
+      <label>Своя картинка карти<input type="file" id="mFile" accept="image/*"></label>
+    </div>
+    <div class="note" id="mapImgNote"></div>
+    <div class="savedMarks" id="mMarks"></div>
+    <div class="mapGrid">
+      <div class="card"><div class="facts" id="mapFacts"></div><div class="zones" id="mapZones"></div></div>
+      <div class="card"><h3>Як грати</h3><div id="mapTips"></div><a id="mapToCalc" class="btn" href="damage.html">Показати урон</a></div>
+    </div>
+    <p class="note">Готові інтерактивні карти з рельєфом, гаражами і заправками: <a href="https://metaforge.app/wardogs/map">MetaForge</a> · <a href="https://wardogstools.org/">wardogstools.org</a> · <a href="https://xgamingserver.com/blog/wardogs-map-guide/">усі зони на xGamingServer</a></p>
+  </div>
+</section>
+</main>
+
+<script src="js/core.js"></script>
+<script src="js/pages/maps.js"></script>
+</body>
+</html>

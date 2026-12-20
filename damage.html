@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Урон на відстані · WARDOGS шпаргалка</title>
+<meta name="description" content="Калькулятор урону WARDOGS: падіння урону з дистанцією, броня, набої, кількість влучань і час на вбивство.">
+<link rel="stylesheet" href="css/style.css">
+<!-- Дані (однакові для всіх сторінок): міняй цифри в js/data/ -->
+<script src="js/data/weapons.js"></script>
+<script src="js/data/attachments.js"></script>
+<script src="js/data/vehicles.js"></script>
+<script src="js/data/equipment.js"></script>
+<script src="js/data/roles.js"></script>
+<script src="js/data/maps.js"></script>
+<script src="js/data/guides.js"></script>
+<script src="js/data/economy.js"></script>
+</head>
+<body data-page="damage">
+<script src="js/layout.js"></script>
+<main>
+<section id="damage">
+  <div class="wrap">
+    <h1>Скільки урону дійде до цілі</h1>
+    <p class="lead">Вибери до трьох стволів, зону влучання, броню і набої. Графік показує урон одного влучання на кожній дистанції, таблиця під ним рахує, скільки пострілів і часу треба на вбивство (100 HP).</p>
+    <div class="dmgGrid">
+      <div class="card">
+        <svg id="chart" role="img" aria-label="Графік урону залежно від дистанції"></svg>
+        <div class="legend" id="legend"></div>
+        <div class="scroll" style="margin-top:12px"><table id="dmgTable"></table></div>
+      </div>
+      <div class="card ctrls">
+        <label>Зброя 1<select id="w1"></select></label>
+        <label>Зброя 2<select id="w2"></select></label>
+        <label>Зброя 3<select id="w3"></select></label>
+        <label>Куди влучаєш<div class="seg" id="zone"></div></label>
+        <div class="row2">
+          <label>Бронежилет<select id="vest"><option value="0">Немає</option><option value="30">Рівень 1 (−30%)</option><option value="40">Рівень 2 (−40%)</option><option value="50">Рівень 3 (−50%)</option><option value="60">Рівень 4 (−60%)</option></select></label>
+          <label>Шолом<select id="helm"><option value="0">Немає</option><option value="30">Рівень 1 (−30%)</option><option value="40">Рівень 2 (−40%)</option><option value="50">Рівень 3 (−50%)</option><option value="60">Рівень 4 (−60%)</option></select></label>
+        </div>
+        <label>Набої<div class="seg" id="ammo"></div></label>
+        <label>Дистанція для таблиці: <b id="distOut">100 м</b><input id="dist" type="range" min="0" max="1500" step="25" value="100"></label>
+        <label>Масштаб графіка<div class="seg" id="scale"></div></label>
+      </div>
+    </div>
+    <p class="note" style="color:#b9bca4">Лінія суцільна, де крива падіння взята з файлів гри; пунктирна, де її оцінено за класом зброї. Броня і набої рахуються за моделлю спільноти, тож вважай це орієнтиром ±10%.</p>
+  </div>
+</section>
+</main>
+
+<script src="js/core.js"></script>
+<script src="js/pages/damage.js"></script>
+</body>
+</html>

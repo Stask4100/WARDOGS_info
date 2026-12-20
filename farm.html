@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Прокачка і фарм · WARDOGS шпаргалка</title>
+<meta name="description" content="Прокачка і фарм у WARDOGS: XP за кожну дію, найкращі способи заробити, порядок прокачки ролей.">
+<link rel="stylesheet" href="css/style.css">
+<!-- Дані (однакові для всіх сторінок): міняй цифри в js/data/ -->
+<script src="js/data/weapons.js"></script>
+<script src="js/data/attachments.js"></script>
+<script src="js/data/vehicles.js"></script>
+<script src="js/data/equipment.js"></script>
+<script src="js/data/roles.js"></script>
+<script src="js/data/maps.js"></script>
+<script src="js/data/guides.js"></script>
+<script src="js/data/economy.js"></script>
+</head>
+<body data-page="farm">
+<script src="js/layout.js"></script>
+<main>
+<section id="farm">
+  <div class="wrap">
+    <h1>Прокачка і фарм грошей</h1>
+    <p class="lead">Рівень WARDOG — це сума шести ролей (кожна до 100), тому кілька ролей на низьких рівнях качаються швидше, ніж одна на високих. Будь-яка корисна для команди дія всередині Control Zone дає подвійний XP.</p>
+    <div class="twoCol" style="margin-top:0">
+      <div class="card"><h3>Скільки XP дає кожна дія</h3><div class="xp" id="xpBars"></div><p class="note">За замовчуванням без множника зони. XP росте з кількістю гравців на сервері. Значення з Season 1; у Season 3 убивство поміченої цілі знизили до 125 XP.</p></div>
+      <div class="card"><h3>Топ способів фармити</h3><table id="farmT" class="stack"></table></div>
+    </div>
+    <h3 style="margin-top:28px">Детально по кожній ролі</h3>
+    <div class="roles" id="roleList"></div>
+    <div class="card" style="margin-top:16px">
+      <h3>Порядок прокачки, який радять гайди</h3>
+      <p style="margin:0">Driver першим (швидкі рівні на перевезенні), далі Support (палети, FOB, ремонт), Pilot до 10 рівня, Medic після дефібрилятора на 11 рівні, Recon через спотинг. Assault качай останнім, бо в нього майже немає коротких шляхів, тільки вбивства й асисти з автоматів, пістолетів і гранат.</p>
+      <p class="note" style="margin:8px 0 0">Season 3 закінчиться 28 січня 2027. Наприкінці сезону рівні й гроші скидаються, а залишок грошей конвертується в Gold, тож перед кінцем сезону вигідніше витрачати, ніж копити.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<script src="js/core.js"></script>
+<script src="js/pages/farm.js"></script>
+</body>
+</html>
