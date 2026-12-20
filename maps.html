@@ -22,7 +22,7 @@
 <section id="maps">
   <div class="wrap">
     <h1>Карти</h1>
-    <p class="lead">Кожна карта — квадрат 16,4 × 16,4 км із сіткою по 1 км, але бій іде в Control Zone 2×2 км, яка щоматчу в новому місці. Міряй відстані лінійкою, став свої мітки й кола дальності зброї.</p>
+    <p class="lead">Кожна карта — квадрат 16,4 × 16,4 км із сіткою по 1 км, але бій іде в Control Zone 2×2 км, яка щоматчу в новому місці. Рельєф, будівлі, бази й місця Control Zone взято з відкритих даних гри. Міряй відстані лінійкою (з профілем висот), став свої мітки й кола дальності зброї.</p>
     <div class="mapTabs" id="mapTabs"></div>
     <div class="mapTools" id="mapTools">
       <div class="seg" id="mTool">
@@ -43,14 +43,13 @@
       <div class="mapRead" id="mapRead">Наведи на карту</div>
       <div class="mapHint" id="mapHint"></div>
     </div>
+    <div class="mapProfile" id="mProfile" hidden></div>
     <div class="mapOpts">
       <label id="mRadiusBox">Радіус кола<select id="mRadius"></select></label>
       <label id="mLabelBox">Назва мітки<input id="mLabel" value="Точка" maxlength="30"></label>
-      <label>Моя база (відстань до курсора)<select id="mBase"><option value="">—</option><option>Valkyra</option><option>Manticore</option><option>Lonestar</option></select></label>
-      <label class="chk"><input type="checkbox" id="mGrid" checked> Сітка 1 км</label>
-      <label class="chk"><input type="checkbox" id="mPoints" checked> Вежі й бази</label>
-      <label>Своя картинка карти<input type="file" id="mFile" accept="image/*"></label>
+      <label>Моя фракція (відстань до бази)<select id="mBase"><option value="">—</option><option>Valkyra</option><option>Manticore</option><option>Lonestar</option></select></label>
     </div>
+    <div class="layerList" id="mLayers"></div>
     <div class="note" id="mapImgNote"></div>
     <div class="savedMarks" id="mMarks"></div>
     <div class="mapGrid">
@@ -63,6 +62,7 @@
 </main>
 
 <script src="js/core.js"></script>
+<script src="js/data/geo.js"></script>
 <script src="js/pages/maps.js"></script>
 </body>
 </html>

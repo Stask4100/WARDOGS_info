@@ -219,3 +219,10 @@ footer p{margin:0 0 8px;max-width:90ch}
 .btnRow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .btnRow .btn{border:0}
 .btnLine{font-size:14px}
+.layerList{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center;margin:4px 0 6px}
+.layerList .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute)}
+.layerList .legend b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:3px;background:#161d13;font-size:11px}
+.mapProfile{margin:8px 0;background:#161d13;border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:#ece6d2}
+.mapProfile svg{display:block;width:100%;height:120px}
+.profHead{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-bottom:6px}
+.profHead span{color:#c9cbb4}

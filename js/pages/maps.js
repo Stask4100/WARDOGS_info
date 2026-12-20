@@ -1,41 +1,70 @@
 // =====================================================================
-// СТОРІНКА: карти (maps.html) — інтерактивна карта з лінійкою
-// Дані карт: js/data/maps.js. Картинки: папка maps/ (див. maps/README.txt)
-// Одиниці карти: 1 = 100 м, X — зліва направо, Y — знизу вгору.
+// СТОРІНКА: карти (maps.html) — інтерактивна карта з рельєфом і лінійкою
+// Опис карт: js/data/maps.js. Геодані (будівлі, бази, зони, висоти): js/data/geo.js
+// Картинки рельєфу: maps/<key>.webp (згенеровані з відкритих даних гри)
+// Одиниці карти: 1 = 100 м, X — зі заходу на схід, Y — з півдня на північ.
 // =====================================================================
 (function () {
   const { $, esc } = WD;
-  const MAPS = WD.data.maps;
-  const SIZE = 163.84;           // уся карта в одиницях (16.384 км)
-  const CELL = SIZE / 16;        // клітинка сітки 1.024 км
-  const COLORS = { Valkyra: "#6cc4ff", Manticore: "#8fd16a", Lonestar: "#ffcf5a", tower: "#ff7a3d" };
+  const MAPS = WD.data.maps, GEO = WD.data.geo || {};
+  const FCOL = { Valkyra: "#6cc4ff", Manticore: "#8fd16a", Lonestar: "#ffcf5a" };
+  const MARK = {
+    veh:   ["Т", "Продаж техніки", "#e8e6e0"],
+    gar:   ["Г", "Гараж", "#e8e6e0"],
+    eq:    ["С", "Спорядження", "#e8e6e0"],
+    fuel:  ["П", "Заправка", "#ffb347"],
+    board: ["Д", "Дошка розгортання", "#c9cbb4"]
+  };
+  // Шари: [id, назва, увімкнено за замовчуванням]
+  const LAYERS = [["relief", "Рельєф", 1], ["grid", "Сітка 1 км", 1], ["zones", "Місця Control Zone", 1], ["bases", "Бази фракцій", 1],
+    ["towers", "Вежі", 1], ["buildings", "Будівлі", 1], ["vendors", "Вендори й гаражі", 0], ["fuel", "Заправки", 1]];
   const HINTS = {
     pan: "Тягни карту мишкою, колесо — зум. На телефоні — одним пальцем тягнути, двома зумити.",
-    ruler: "Клікай точки маршруту — побачиш довжину кожного відрізка і загальну. Тягнути карту можна й зараз.",
+    ruler: "Клікай точки маршруту — побачиш довжину кожного відрізка, загальну і профіль висот під картою. Esc — скинути.",
     circle: "Клікни, де стоїш, — намалюю коло вибраного радіуса (наприклад, дальність 100% урону зброї).",
     mark: "Клікни, щоб поставити мітку з назвою з поля нижче. Мітки зберігаються в цьому браузері."
   };
 
   const cv = $("mapCanvas"), ctx = cv.getContext("2d");
-  let current = 0, tool = "pan", img = null, W = 0, H = 0, dpr = 1;
-  let view = { s: 1, ox: 0, oy: 0 };          // пікселів на одиницю і зсув
+  let current = 0, tool = "pan", img = null, W = 0, H = 0, dpr = 1, SIZE = 163.84, geo = null, heights = null;
+  let view = { s: 1, ox: 0, oy: 0 };
   let ruler = [], circles = [], marks = [], cursor = null;
+  const layer = {};
+  LAYERS.forEach(([id, , on]) => layer[id] = !!on);
 
-  // ---------- перетворення координат ----------
+  // ---------- координати ----------
   const toScreen = (x, y) => [x * view.s + view.ox, (SIZE - y) * view.s + view.oy];
   const toWorld = (px, py) => [(px - view.ox) / view.s, SIZE - (py - view.oy) / view.s];
-  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * 100; // метри
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * 100;
   const fmtM = m => m >= 1000 ? (m / 1000).toFixed(2).replace(".", ",") + " км" : Math.round(m) + " м";
   const square = (x, y) => {
-    const c = Math.floor(x / CELL), r = Math.floor(y / CELL);
+    const cell = SIZE / 16, c = Math.floor(x / cell), r = Math.floor(y / cell);
     return c < 0 || c > 15 || r < 0 || r > 15 ? "за межами" : String.fromCharCode(65 + c) + (r + 1);
   };
+  // Висота в точці (білінійно по сітці 256×256), метри
+  function heightAt(x, y) {
+    if (!heights) return null;
+    const n = 256, fx = x / SIZE * (n - 1), fy = (SIZE - y) / SIZE * (n - 1);
+    if (fx < 0 || fy < 0 || fx > n - 1 || fy > n - 1) return null;
+    const x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(n - 1, x0 + 1), y1 = Math.min(n - 1, y0 + 1), tx = fx - x0, ty = fy - y0;
+    const h = (cx, cy) => heights[cy * n + cx];
+    // від найнижчої точки карти, бо абсолютні висоти в грі відʼємні
+    return (h(x0, y0) * (1 - tx) + h(x1, y0) * tx) * (1 - ty) + (h(x0, y1) * (1 - tx) + h(x1, y1) * tx) * ty - geo.zmin;
+  }
+  function decodeHeights(b64) {
+    const bin = atob(b64), buf = new ArrayBuffer(bin.length), u8 = new Uint8Array(buf);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return new Int16Array(buf);
+  }
 
-  // ---------- вибір карти ----------
-  $("mapTabs").innerHTML = MAPS.map((m, i) => `<button type="button" data-i="${i}">${esc(m.n)}</button>`).join("");
+  // ---------- панель шарів і радіусів ----------
+  $("mLayers").innerHTML = LAYERS.map(([id, name]) => `<label class="chk"><input type="checkbox" data-l="${id}"${layer[id] ? " checked" : ""}> ${name}</label>`).join("") +
+    `<span class="legend">${Object.values(MARK).map(([l, n, c]) => `<span><b style="color:${c}">${l}</b> ${n}</span>`).join("")}</span>`;
+  $("mLayers").addEventListener("change", e => { const l = e.target.dataset.l; if (l) { layer[l] = e.target.checked; draw(); } });
   $("mRadius").innerHTML =
     `<optgroup label="Відстань">${[300, 500, 1000, 2000].map(r => `<option value="${r}">${fmtM(r)}</option>`).join("")}</optgroup>` +
     `<optgroup label="100% урону зброї">${WD.guns.filter(w => w.f >= 100).map(w => `<option value="${w.f}">${esc(w.n)} — ${w.f} м</option>`).join("")}</optgroup>`;
+  $("mapTabs").innerHTML = MAPS.map((m, i) => `<button type="button" data-i="${i}">${esc(m.n)}</button>`).join("");
 
   function fit() {
     view.s = Math.min(W, H) / SIZE * .96;
@@ -43,16 +72,19 @@
     view.oy = (H - SIZE * view.s) / 2;
   }
 
-  // Шукає картинку maps/<key>.jpg|png|webp
+  // Картинка рельєфу: maps/<key>.webp, .jpg або .png
   function loadImage(key) {
     img = null;
-    const tryExt = ["jpg", "png", "webp"];
+    const ext = ["webp", "jpg", "png"];
     const next = i => {
-      if (i >= tryExt.length) { $("mapImgNote").innerHTML = `Картинки карти немає, тому видно сітку, вежі й бази на порожньому фоні. Щоб бачити саму карту, поклади скріншот у папку <b>maps/</b> з назвою <b>${key}.jpg</b> (інструкція в maps/README.txt) або вибери файл кнопкою «Своя картинка карти».`; draw(); return; }
+      if (i >= ext.length) {
+        $("mapImgNote").textContent = geo ? "" : "Для цієї карти ще немає відкритих даних рельєфу, тому видно тільки сітку. Можна покласти свій скріншот карти в папку maps/ (інструкція в maps/README.txt).";
+        draw(); return;
+      }
       const im = new Image();
-      im.onload = () => { if (MAPS[current].key === key) { img = im; $("mapImgNote").textContent = `Картинка: maps/${key}.${tryExt[i]}. Перевір, що вежі й бази стоять на своїх місцях — інакше обріж скріншот точно по краях карти.`; draw(); } };
+      im.onload = () => { if (MAPS[current].key === key) { img = im; draw(); } };
       im.onerror = () => next(i + 1);
-      im.src = `maps/${key}.${tryExt[i]}`;
+      im.src = `maps/${key}.${ext[i]}`;
     };
     next(0);
   }
@@ -60,60 +92,105 @@
   function selectMap(i) {
     current = i;
     const m = MAPS[i];
+    geo = GEO[m.key] || null;
+    SIZE = geo ? geo.size : 163.84;
+    heights = geo ? decodeHeights(geo.heights) : null;
     $("mapTabs").querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.i === i));
     ruler = []; circles = [];
     try { marks = JSON.parse(localStorage.getItem("wardogs-marks-" + m.key) || "[]"); } catch (e) { marks = []; }
-    fit(); loadImage(m.key); drawMarks(); drawInfo();
+    $("mapImgNote").textContent = geo ? `Рельєф, будівлі, бази, вендори й місця Control Zone — з відкритих даних гри (збірка 26615518, github.com/warpuppies/wardogs-data). Перепад висот ${Math.round(geo.zmax - geo.zmin)} м; висота під курсором рахується від найнижчої точки карти. Горизонталі кожні 25 м, товсті — кожні 100 м.` : "";
+    fit(); loadImage(m.key); drawMarks(); drawInfo(); drawProfile();
   }
 
   // ---------- малювання ----------
   function draw() {
+    if (!W) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = "#161d13"; ctx.fillRect(0, 0, W, H);
     const [x0, y0] = toScreen(0, SIZE), side = SIZE * view.s;
-    if (img) ctx.drawImage(img, x0, y0, side, side);
+    if (img && layer.relief) { ctx.imageSmoothingQuality = "high"; ctx.drawImage(img, x0, y0, side, side); }
     else { ctx.fillStyle = "#24301f"; ctx.fillRect(x0, y0, side, side); }
     ctx.strokeStyle = "#8f9580"; ctx.lineWidth = 1.5; ctx.strokeRect(x0, y0, side, side);
 
-    // сітка
-    if ($("mGrid").checked) {
-      ctx.strokeStyle = img ? "rgba(255,255,255,.35)" : "rgba(236,230,210,.18)"; ctx.lineWidth = 1;
+    if (layer.grid) {
+      const cell = SIZE / 16;
+      ctx.strokeStyle = img && layer.relief ? "rgba(20,20,16,.35)" : "rgba(236,230,210,.18)"; ctx.lineWidth = 1;
       ctx.beginPath();
       for (let i = 1; i < 16; i++) {
-        const p = i * CELL * view.s;
+        const p = i * cell * view.s;
         ctx.moveTo(x0 + p, y0); ctx.lineTo(x0 + p, y0 + side);
         ctx.moveTo(x0, y0 + p); ctx.lineTo(x0 + side, y0 + p);
       }
       ctx.stroke();
-      ctx.fillStyle = "#ece6d2"; ctx.font = "600 12px Inter, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       const ly = Math.max(10, Math.min(H - 10, y0 + 10)), lx = Math.max(12, Math.min(W - 12, x0 + 12));
       for (let i = 0; i < 16; i++) {
-        const c = x0 + (i + .5) * CELL * view.s, r = y0 + (15 - i + .5) * CELL * view.s;
+        const c = x0 + (i + .5) * cell * view.s, r = y0 + (15 - i + .5) * cell * view.s;
         if (c > lx + 18 && c < W - 10) label(String.fromCharCode(65 + i), c, ly);
         if (r > 20 && r < H - 10) label(String(i + 1), lx, r);
       }
     }
 
+    // будівлі (видно, коли наближено)
+    if (geo && layer.buildings && view.s > 4) {
+      ctx.fillStyle = "rgba(34,30,26,.88)"; ctx.strokeStyle = "rgba(236,230,210,.55)"; ctx.lineWidth = 1;
+      geo.buildings.forEach(b => {
+        ctx.beginPath();
+        for (let i = 0; i < b.length; i += 2) { const [sx, sy] = toScreen(b[i], b[i + 1]); i ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }
+        ctx.closePath(); ctx.fill(); if (view.s > 12) ctx.stroke();
+      });
+    } else if (geo && layer.buildings) { // далеко: крапки
+      ctx.fillStyle = "rgba(34,30,26,.9)";
+      geo.buildings.forEach(b => { const [sx, sy] = toScreen(b[0], b[1]); ctx.fillRect(sx - 1, sy - 1, 2, 2); });
+    }
+
+    // місця Control Zone
+    if (geo && layer.zones) geo.zones.forEach(([name, weight, x, y, r, hr]) => {
+      const [sx, sy] = toScreen(x, y);
+      ctx.setLineDash(weight ? [] : [6, 6]);
+      ctx.strokeStyle = weight ? "rgba(255,90,60,.95)" : "rgba(255,90,60,.5)"; ctx.lineWidth = 2;
+      ctx.fillStyle = "rgba(255,90,60,.07)";
+      ctx.beginPath(); ctx.arc(sx, sy, r * view.s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.setLineDash([]);
+      if (view.s > 6) { ctx.beginPath(); ctx.arc(sx, sy, hr * view.s, 0, Math.PI * 2); ctx.stroke(); }
+      if (view.s > 14) label(name + (weight ? "" : " (не в ротації)"), sx, sy - hr * view.s - 12, "#ff9a85");
+    });
+
+    if (geo && layer.zones && view.s <= 14 && geo.zones.length) {
+      const z = geo.zones[0], [sx, sy] = toScreen(z[2], z[3]);
+      label("Можливі місця Control Zone", sx, sy - (z[4] + 1.5) * view.s - 10, "#ff9a85");
+    }
+
     // кола дальності
     circles.forEach(c => {
       const [sx, sy] = toScreen(c.x, c.y), r = c.r / 100 * view.s;
-      ctx.strokeStyle = "#6cc4ff"; ctx.fillStyle = "rgba(108,196,255,.08)"; ctx.lineWidth = 2;
+      ctx.strokeStyle = "#6cc4ff"; ctx.fillStyle = "rgba(108,196,255,.1)"; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       dot(sx, sy, "#6cc4ff", 4);
       label(fmtM(c.r), sx, sy - r - 10, "#6cc4ff");
     });
 
-    // вежі й бази
-    if ($("mPoints").checked) MAPS[current].points.forEach(([type, name, x, y]) => {
-      const [sx, sy] = toScreen(x, y), col = COLORS[type];
-      if (type === "tower") {
-        ctx.fillStyle = col; ctx.beginPath();
-        ctx.moveTo(sx, sy - 7); ctx.lineTo(sx + 7, sy); ctx.lineTo(sx, sy + 7); ctx.lineTo(sx - 7, sy); ctx.closePath(); ctx.fill();
-        if (view.s > 12) label(name, sx, sy - 16, col);
-      } else {
-        dot(sx, sy, col, 9); ctx.strokeStyle = "#161d13"; ctx.lineWidth = 2; ctx.stroke();
-        label(name, sx, sy - 20, col);
-      }
+    // вендори, гаражі, заправки
+    if (geo) geo.marks.forEach(([k, x, y]) => {
+      if (k === "fuel" ? !layer.fuel : !layer.vendors) return;
+      if (view.s < 3) return;
+      const [sx, sy] = toScreen(x, y), [l, , c] = MARK[k];
+      ctx.fillStyle = "rgba(22,29,19,.85)"; ctx.fillRect(sx - 8, sy - 8, 16, 16);
+      ctx.fillStyle = c; ctx.font = "700 11px Inter, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(l, sx, sy + .5);
+    });
+
+    // вежі
+    if (layer.towers) MAPS[current].points.forEach(([, name, x, y]) => {
+      const [sx, sy] = toScreen(x, y);
+      ctx.fillStyle = "#ff7a3d"; ctx.strokeStyle = "#161d13"; ctx.lineWidth = 2; ctx.beginPath();
+      ctx.moveTo(sx, sy - 7); ctx.lineTo(sx + 7, sy); ctx.lineTo(sx, sy + 7); ctx.lineTo(sx - 7, sy); ctx.closePath(); ctx.stroke(); ctx.fill();
+      if (view.s > 12) label(name, sx, sy - 16, "#ffb38a");
+    });
+
+    // бази
+    if (geo && layer.bases) geo.bases.forEach(([f, x, y]) => {
+      const [sx, sy] = toScreen(x, y);
+      dot(sx, sy, "#161d13", 10); dot(sx, sy, FCOL[f], 8);
+      label(f, sx, sy - 20, FCOL[f]);
     });
 
     // мої мітки
@@ -126,25 +203,25 @@
 
     // лінійка
     if (ruler.length) {
-      ctx.strokeStyle = "#ffcf5a"; ctx.lineWidth = 2.5; ctx.setLineDash([8, 5]);
+      ctx.strokeStyle = "#ffe14a"; ctx.lineWidth = 3; ctx.setLineDash([9, 5]);
       ctx.beginPath();
       ruler.forEach((p, i) => { const [sx, sy] = toScreen(p[0], p[1]); i ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); });
       if (tool === "ruler" && cursor) { const [sx, sy] = toScreen(cursor[0], cursor[1]); ctx.lineTo(sx, sy); }
       ctx.stroke(); ctx.setLineDash([]);
       let total = 0;
       ruler.forEach((p, i) => {
-        const [sx, sy] = toScreen(p[0], p[1]); dot(sx, sy, "#ffcf5a", 5);
+        const [sx, sy] = toScreen(p[0], p[1]); dot(sx, sy, "#161d13", 6); dot(sx, sy, "#ffe14a", 4.5);
         if (i) {
           const d = dist(ruler[i - 1], p); total += d;
           const [ax, ay] = toScreen(ruler[i - 1][0], ruler[i - 1][1]);
-          label(fmtM(d), (ax + sx) / 2, (ay + sy) / 2 - 12, "#ffcf5a");
+          label(fmtM(d), (ax + sx) / 2, (ay + sy) / 2 - 12, "#ffe14a");
         }
       });
-      if (ruler.length > 1) { const [sx, sy] = toScreen(...ruler[ruler.length - 1]); label("Разом " + fmtM(total), sx, sy + 20, "#ffcf5a"); }
+      if (ruler.length > 1) { const [sx, sy] = toScreen(...ruler[ruler.length - 1]); label("Разом " + fmtM(total), sx, sy + 20, "#ffe14a"); }
     }
 
-    // масштабна лінійка
-    const nice = [100, 200, 500, 1000, 2000, 5000].find(m => m / 100 * view.s > 80) || 5000;
+    // масштаб
+    const nice = [50, 100, 200, 500, 1000, 2000, 5000].find(m => m / 100 * view.s > 80) || 5000;
     const len = nice / 100 * view.s;
     ctx.fillStyle = "rgba(22,29,19,.8)"; ctx.fillRect(10, H - 34, len + 20, 24);
     ctx.strokeStyle = "#ece6d2"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(20, H - 18); ctx.lineTo(20 + len, H - 18); ctx.stroke();
@@ -161,12 +238,46 @@
   // ---------- показник під курсором ----------
   function readout() {
     if (!cursor) { $("mapRead").textContent = "Наведи на карту"; return; }
-    const [x, y] = cursor;
+    const [x, y] = cursor, h = heightAt(x, y);
     let t = `Квадрат ${square(x, y)} · X ${(x / 10).toFixed(2)} км · Y ${(y / 10).toFixed(2)} км`;
-    const base = MAPS[current].points.find(p => p[0] === $("mBase").value);
-    if (base) t += ` · до бази ${fmtM(dist([base[2], base[3]], cursor))}`;
-    if (tool === "ruler" && ruler.length) t += ` · від останньої точки ${fmtM(dist(ruler[ruler.length - 1], cursor))}`;
+    if (h != null) t += ` · висота ${Math.round(h)} м`;
+    const f = $("mBase").value;
+    if (f && geo) {
+      const near = geo.bases.filter(b => b[0] === f).map(b => dist([b[1], b[2]], cursor));
+      if (near.length) t += ` · до бази ${fmtM(Math.min(...near))}`;
+    }
+    if (tool === "ruler" && ruler.length) {
+      const last = ruler[ruler.length - 1], hl = heightAt(...last);
+      t += ` · від останньої точки ${fmtM(dist(last, cursor))}`;
+      if (h != null && hl != null) t += ` (${h - hl >= 0 ? "+" : ""}${Math.round(h - hl)} м)`;
+    }
     $("mapRead").textContent = t;
+  }
+
+  // ---------- профіль висот під лінійкою ----------
+  function drawProfile() {
+    const box = $("mProfile");
+    if (ruler.length < 2 || !heights) { box.hidden = true; return; }
+    const samples = [], N = 160;
+    const segs = ruler.slice(1).map((p, i) => [ruler[i], p, dist(ruler[i], p)]);
+    const total = segs.reduce((a, s) => a + s[2], 0);
+    for (let k = 0; k <= N; k++) {
+      let d = total * k / N, acc = 0;
+      for (const [a, b, len] of segs) {
+        if (d <= acc + len || b === ruler[ruler.length - 1]) {
+          const t = len ? Math.min(1, (d - acc) / len) : 0;
+          samples.push([d, heightAt(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)]); break;
+        }
+        acc += len;
+      }
+    }
+    const hs = samples.map(s => s[1]), lo = Math.min(...hs), hi = Math.max(...hs), rng = Math.max(10, hi - lo);
+    let up = 0, down = 0;
+    for (let i = 1; i < hs.length; i++) { const d = hs[i] - hs[i - 1]; d > 0 ? up += d : down -= d; }
+    const w = 1000, h = 140, pts = samples.map(([d, z]) => `${(d / total * w).toFixed(1)},${(h - 10 - (z - lo) / rng * (h - 30)).toFixed(1)}`).join(" ");
+    box.hidden = false;
+    box.innerHTML = `<div class="profHead"><b>Профіль висот</b><span>Довжина ${fmtM(total)} · старт ${Math.round(hs[0])} м → фініш ${Math.round(hs[hs.length - 1])} м · підйоми +${Math.round(up)} м, спуски −${Math.round(down)} м · найвища точка ${Math.round(hi)} м</span></div>
+      <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Профіль висот маршруту"><polygon points="0,${h} ${pts} ${w},${h}" fill="rgba(255,225,74,.18)"/><polyline points="${pts}" fill="none" stroke="#ffe14a" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
   }
 
   // ---------- миша, дотики, колесо ----------
@@ -176,8 +287,7 @@
   function zoomAt(px, py, f) {
     const ns = Math.max(Math.min(W, H) / SIZE * .5, Math.min(400, view.s * f));
     const [wx, wy] = toWorld(px, py);
-    view.s = ns;
-    view.ox = px - wx * ns; view.oy = py - (SIZE - wy) * ns;
+    view.s = ns; view.ox = px - wx * ns; view.oy = py - (SIZE - wy) * ns;
     draw();
   }
   cv.addEventListener("pointerdown", e => {
@@ -211,15 +321,11 @@
   cv.addEventListener("pointercancel", e => { pointers.delete(e.pointerId); drag = null; pinch = null; });
   cv.addEventListener("pointerleave", () => { cursor = null; readout(); draw(); });
   cv.addEventListener("wheel", e => { e.preventDefault(); const [px, py] = pos(e); zoomAt(px, py, e.deltaY < 0 ? 1.2 : 1 / 1.2); }, { passive: false });
-  cv.addEventListener("dblclick", e => e.preventDefault());
 
   function click(w) {
-    if (tool === "ruler") ruler.push(w);
+    if (tool === "ruler") { ruler.push(w); drawProfile(); }
     else if (tool === "circle") circles.push({ x: w[0], y: w[1], r: +$("mRadius").value });
-    else if (tool === "mark") {
-      marks.push({ x: w[0], y: w[1], label: ($("mLabel").value || "Точка").slice(0, 30) });
-      saveMarks(); drawMarks();
-    }
+    else if (tool === "mark") { marks.push({ x: w[0], y: w[1], label: ($("mLabel").value || "Точка").slice(0, 30) }); saveMarks(); drawMarks(); }
     draw(); readout();
   }
 
@@ -234,7 +340,7 @@
     marks.splice(+b.dataset.del, 1); saveMarks(); drawMarks(); draw();
   });
 
-  // ---------- панель інструментів ----------
+  // ---------- інструменти ----------
   function setTool(t) {
     tool = t;
     $("mTool").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
@@ -248,21 +354,14 @@
   $("mZoomIn").addEventListener("click", () => zoomAt(W / 2, H / 2, 1.4));
   $("mZoomOut").addEventListener("click", () => zoomAt(W / 2, H / 2, 1 / 1.4));
   $("mReset").addEventListener("click", () => { fit(); draw(); });
-  $("mClear").addEventListener("click", () => { ruler = []; circles = []; draw(); readout(); });
-  ["mGrid", "mPoints"].forEach(id => $(id).addEventListener("change", draw));
+  $("mClear").addEventListener("click", () => { ruler = []; circles = []; drawProfile(); draw(); readout(); });
   $("mBase").addEventListener("change", readout);
-  $("mFile").addEventListener("change", e => {
-    const f = e.target.files[0]; if (!f) return;
-    const im = new Image();
-    im.onload = () => { img = im; $("mapImgNote").textContent = `Своя картинка: ${f.name}. Вона діє, поки відкрита сторінка; щоб лишилась назавжди, поклади її в папку maps/ як ${MAPS[current].key}.jpg.`; draw(); };
-    im.src = URL.createObjectURL(f);
-  });
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape") { ruler = []; draw(); readout(); }
-    if (e.key === "Backspace" && tool === "ruler" && ruler.length && document.activeElement === document.body) { ruler.pop(); draw(); }
+    if (e.key === "Escape") { ruler = []; drawProfile(); draw(); readout(); }
+    if (e.key === "Backspace" && tool === "ruler" && ruler.length && document.activeElement === document.body) { ruler.pop(); drawProfile(); draw(); }
   });
 
-  // ---------- розмір полотна ----------
+  // ---------- розмір ----------
   function resize() {
     const r = cv.parentElement.getBoundingClientRect();
     dpr = window.devicePixelRatio || 1;
@@ -274,14 +373,14 @@
   }
   new ResizeObserver(resize).observe(cv.parentElement);
 
-  // ---------- опис карти під картою ----------
+  // ---------- опис карти ----------
   function drawInfo() {
     const m = MAPS[current];
     $("mapFacts").innerHTML = `<div><b>${esc(m.towers)}</b><small>вежі</small></div><div><b>${esc(m.play)}</b><small>ігрова зона</small></div><div><b>${esc(m.range)}</b><small>дистанція боїв</small></div>`;
     $("mapZones").innerHTML = `<p class="note" style="margin-top:0">${esc(m.reg)} · ${esc(m.size)}</p>` + m.zones.map(([a, b]) => `<div class="zone"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("");
-    $("mapTips").innerHTML = m.tips.map(t => `<p style="margin:0 0 8px">${esc(t)}</p>`).join("") +
-      `<p class="note">Вежі в активній Control Zone дають по цифрі коду. Збери всі й введи код біля своєї вежі, щоб притягнути Hot Zone до себе.</p>` +
-      (m.points.length ? "" : `<p class="note">Координат веж і баз для цієї карти ще немає в базах спільноти.</p>`);
+    const zl = geo ? `<p class="note">Червоні кола — місця, де може зʼявитись Control Zone (з файлів гри), маленьке коло всередині — Hot Zone. Пунктир — місце, яке зараз не в ротації.</p>` : "";
+    $("mapTips").innerHTML = m.tips.map(t => `<p style="margin:0 0 8px">${esc(t)}</p>`).join("") + zl +
+      `<p class="note">Вежі в активній Control Zone дають по цифрі коду. Збери всі й введи код біля своєї вежі, щоб притягнути Hot Zone до себе.</p>`;
     $("mapToCalc").textContent = `Показати урон на ${m.dist} м`;
     $("mapToCalc").href = `damage.html?dist=${m.dist}&scale=${m.dist <= 150 ? 150 : 600}`;
   }
