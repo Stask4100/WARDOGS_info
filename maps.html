@@ -22,34 +22,40 @@
 <section id="maps">
   <div class="wrap wide">
     <h1>Карти</h1>
-    <p class="lead">Кожна карта — квадрат 16,4 × 16,4 км із сіткою по 1 км, але бій іде в Control Zone — колі радіусом 500 м, яке щоматчу зʼявляється в одному з кількох місць (червоні кола на карті). Рельєф, будівлі, бази й місця Control Zone взято з відкритих даних гри. Міряй відстані лінійкою (з профілем висот), став свої мітки й кола дальності зброї.</p>
+    <p class="lead">Кожна карта — квадрат 16,4 × 16,4 км із сіткою по 1 км, але бій іде в Control Zone — колі радіусом 500 м, яке щоматчу зʼявляється в одному з кількох місць (червоні кола на карті). Рельєф, будівлі, бази й місця Control Zone взято з відкритих даних гри. Міряй відстані лінійкою (з профілем висот), став мітки й кола дальності, рахуй кут для міномета й SPH-2 інструментом «Арта» і кидай другу посилання на свій план кнопкою «Поділитися».</p>
     <div class="mapWrap" id="mapWrap">
       <canvas id="mapCanvas" aria-label="Інтерактивна карта"></canvas>
       <div class="mapTabs mTop" id="mapTabs"></div>
       <div class="mTools" id="mTool">
-        <button type="button" data-t="pan" class="on" title="Рух">Рух</button>
-        <button type="button" data-t="ruler" title="Лінійка">Лінійка</button>
-        <button type="button" data-t="circle" title="Коло дальності">Коло</button>
-        <button type="button" data-t="mark" title="Мітка">Мітка</button>
+        <button type="button" data-t="pan" class="on" title="Рух (1)">Рух</button>
+        <button type="button" data-t="ruler" title="Лінійка (2)">Лінійка</button>
+        <button type="button" data-t="circle" title="Коло дальності (3)">Коло</button>
+        <button type="button" data-t="mark" title="Мітка (4)">Мітка</button>
+        <button type="button" data-t="art" title="Артилерія (5)">Арта</button>
         <span class="mSep"></span>
         <button type="button" id="mZoomIn" aria-label="Наблизити">+</button>
         <button type="button" id="mZoomOut" aria-label="Віддалити">−</button>
         <button type="button" id="mReset" title="Уся карта">Уся</button>
         <button type="button" id="mClear" title="Очистити лінійку й кола">Стерти</button>
-        <button type="button" id="mFull" title="На весь екран">Екран</button>
+        <button type="button" id="mFull" title="На весь екран (F)">Екран</button>
+        <button type="button" id="mShare" title="Скопіювати посилання з мітками й ціллю">Поділитися</button>
       </div>
       <details class="mPanel" id="mPanel" open>
         <summary>Шари і налаштування</summary>
         <div class="mPanelBody">
+          <label>Знайти<input id="mSearch" placeholder="H8, Lumberyard, Вежа 3, штаб Valkyra" autocomplete="off"></label>
           <div id="mLayers"></div>
           <label>Колір карти: <b id="mSatOut">сіра, як у грі</b><input id="mSat" type="range" min="0" max="100" step="5" value="15"></label>
           <label>Затемнення: <b id="mDarkOut">0%</b><input id="mDark" type="range" min="0" max="60" step="5" value="0"></label>
           <label>Моя фракція<select id="mBase"><option value="">—</option><option>Valkyra</option><option>Manticore</option><option>Lonestar</option></select></label>
           <label id="mRadiusBox">Радіус кола<select id="mRadius"></select></label>
-          <label id="mLabelBox">Назва мітки<input id="mLabel" value="Точка" maxlength="30"></label>
+          <label id="mTypeBox">Тип мітки<select id="mType"></select></label>
+          <label id="mLabelBox">Назва мітки<input id="mLabel" value="" placeholder="необовʼязково" maxlength="30"></label>
+          <p class="mKeys">Клавіші: 1 рух · 2 лінійка · 3 коло · 4 мітка · 5 арта · F екран · +/− зум · 0 уся карта · Z скасувати · Esc стерти. Точки можна перетягувати, правий клік прибирає останню.</p>
           <div class="legend" id="mLegend"></div>
         </div>
       </details>
+      <div class="mArt" id="mArt" hidden></div>
       <div class="mapRead" id="mapRead">Наведи на карту</div>
       <div class="mapHint" id="mapHint"></div>
     </div>
@@ -67,6 +73,7 @@
 
 <script src="js/core.js"></script>
 <script src="js/data/geo.js"></script>
+<script src="js/data/artillery.js"></script>
 <script src="js/pages/maps.js"></script>
 </body>
 </html>

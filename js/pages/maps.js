@@ -30,13 +30,19 @@
     pan: "Тягни карту мишкою, колесо — зум. На телефоні — одним пальцем тягнути, двома зумити.",
     ruler: "Клікай точки маршруту — побачиш довжину кожного відрізка, загальну і профіль висот під картою. Esc — скинути.",
     circle: "Клікни, де стоїш, — намалюю коло вибраного радіуса (наприклад, дальність 100% урону зброї).",
-    mark: "Клікни, щоб поставити мітку з назвою з поля нижче. Мітки зберігаються в цьому браузері."
+    mark: "Вибери тип мітки в панелі й клікни на карту. Мітки зберігаються в браузері; «Поділитися» дає посилання для друга.",
+    art: "Перший клік — де стоїть міномет або SPH-2, далі клікай цілі. Точки можна перетягувати, правий клік прибирає останню ціль."
   };
 
   const cv = $("mapCanvas"), ctx = cv.getContext("2d");
   let current = 0, tool = "pan", img = null, W = 0, H = 0, dpr = 1, SIZE = 163.84, geo = null, heights = null;
   let view = { s: 1, ox: 0, oy: 0 };
   let ruler = [], circles = [], marks = [], cursor = null;
+  // Артилерія: гармата, цілі, зброя (зберігається окремо для кожної карти)
+  const ART = WD.data.artillery || {};
+  let art = { w: "mortar", gun: null, targets: [] };
+  // Типи міток: [назва, колір, літера]
+  const MTYPES = { point: ["Точка", "#ff5a8a", "•"], target: ["Ціль", "#ff3b30", "Ц"], enemy: ["Ворог", "#ff9500", "В"], fob: ["FOB", "#34c759", "F"], rally: ["Збір", "#5ac8fa", "З"], vehicle: ["Техніка", "#ffd60a", "Т"] };
   const layer = {};
   LAYERS.forEach(([id, , on]) => layer[id] = !!on);
 
@@ -49,6 +55,19 @@
     const cell = SIZE / 16, c = Math.floor(x / cell), r = Math.floor(y / cell);
     return c < 0 || c > 15 || r < 0 || r > 15 ? "за межами" : String.fromCharCode(65 + c) + (r + 1);
   };
+  // Азимут від a до b: 0° — північ, за годинниковою стрілкою
+  const azimuth = (a, b) => (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI + 360) % 360;
+  // Кут у мілах з таблиці стрільби (лінійна інтерполяція), або null поза дальністю
+  function milFor(wid, arc, d) {
+    const w = ART[wid]; if (!w || d < w.min || d > w.max) return null;
+    const rows = w.arcs[arc]; if (!rows) return null;
+    for (let i = 1; i < rows.length; i++) {
+      const [r1, m1] = rows[i - 1], [r2, m2] = rows[i];
+      if ((d >= Math.min(r1, r2) && d <= Math.max(r1, r2)) && r1 !== r2) return Math.round(m1 + (d - r1) * (m2 - m1) / (r2 - r1));
+    }
+    return null;
+  }
+
   // Висота в точці (білінійно по сітці 256×256), метри
   function heightAt(x, y) {
     if (!heights) return null;
@@ -170,10 +189,12 @@
     $("mapTabs").querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.i === i));
     ruler = []; circles = [];
     try { marks = JSON.parse(localStorage.getItem("wardogs-marks-" + m.key) || "[]"); } catch (e) { marks = []; }
+    try { art = Object.assign({ w: "mortar", gun: null, targets: [] }, JSON.parse(localStorage.getItem("wardogs-art-" + m.key) || "{}")); } catch (e) { art = { w: "mortar", gun: null, targets: [] }; }
+    try { localStorage.setItem("wardogs-map-last", m.key); } catch (e) {}
     $("mapImgNote").textContent = geo ? `Ігрова тактична карта, будівлі, бази, вендори й місця Control Zone — з відкритого архіву даних гри (збірка 26615518, github.com/warpuppies/wardogs-data). Зображення карти © BULKHEAD. Перепад висот ${Math.round(geo.zmax - geo.zmin)} м; висота під курсором рахується від найнижчої точки карти.` : "";
     img = null;
     if (!(geo && geo.tiles)) loadImage(m.key);
-    fit(); draw(); drawMarks(); drawInfo(); drawProfile();
+    fit(); draw(); drawMarks(); drawInfo(); drawProfile(); drawArt();
   }
 
   // ---------- малювання ----------
@@ -289,11 +310,39 @@
 
     // мої мітки
     marks.forEach(mk => {
-      const [sx, sy] = toScreen(mk.x, mk.y);
-      ctx.fillStyle = "#ff5a8a"; ctx.beginPath(); ctx.arc(sx, sy - 12, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(sx - 5, sy - 9); ctx.lineTo(sx, sy); ctx.lineTo(sx + 5, sy - 9); ctx.fill();
-      label(mk.label, sx, sy - 28, "#ff9fbd");
+      const [sx, sy] = toScreen(mk.x, mk.y), [tn, col, ch] = MTYPES[mk.type] || MTYPES.point;
+      ctx.fillStyle = "#161d13"; ctx.beginPath(); ctx.arc(sx, sy - 13, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(sx, sy - 13, 8.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(sx - 5, sy - 8); ctx.lineTo(sx, sy); ctx.lineTo(sx + 5, sy - 8); ctx.fill();
+      ctx.fillStyle = "#161d13"; ctx.font = "700 10px Inter, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ch, sx, sy - 12.5);
+      if (mk.label || view.s > 6) label(mk.label || tn, sx, sy - 32, col);
     });
+
+    // артилерія: кільця дальності, гармата, цілі
+    if (art.gun) {
+      const w = ART[art.w], [gx, gy] = toScreen(art.gun[0], art.gun[1]);
+      if (w) {
+        const ring = (m, dash, a) => { ctx.setLineDash(dash); ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(gx, gy, m / 100 * view.s, 0, Math.PI * 2); ctx.stroke(); };
+        ctx.fillStyle = "rgba(255,255,255,.06)"; ctx.beginPath(); ctx.arc(gx, gy, w.max / 100 * view.s, 0, Math.PI * 2); ctx.arc(gx, gy, w.min / 100 * view.s, 0, Math.PI * 2, true); ctx.fill();
+        ring(w.max, [], .9); ring(w.min, [6, 5], .8);
+        if (w.arcs.low) ring(w.arcs.low[0][0], [2, 5], .55);
+        ctx.setLineDash([]);
+        label(`${w.name}: ${fmtM(w.min)}–${fmtM(w.max)}`, gx, gy - w.max / 100 * view.s - 12, "#ffffff");
+      }
+      art.targets.forEach((t, i) => {
+        const [tx, ty] = toScreen(t[0], t[1]), d = dist(art.gun, t);
+        const ok = w && d >= w.min && d <= w.max;
+        ctx.strokeStyle = ok ? "rgba(255,255,255,.85)" : "rgba(255,80,60,.85)"; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = ok ? "#ff3b30" : "#888"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(tx, ty, 9, 0, Math.PI * 2); ctx.moveTo(tx - 14, ty); ctx.lineTo(tx + 14, ty); ctx.moveTo(tx, ty - 14); ctx.lineTo(tx, ty + 14); ctx.stroke();
+        const sol = solution(t);
+        label(`${i + 1}: ${fmtM(d)} · ${sol.mils.length ? sol.mils.map(m => m[1] + " mil").join(" / ") : "поза дальністю"}`, tx, ty + 24, ok ? "#ffffff" : "#ff9a85");
+      });
+      ctx.fillStyle = "#161d13"; ctx.beginPath(); ctx.arc(gx, gy, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(gx, gy, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#161d13"; ctx.font = "700 10px Inter, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(art.w === "mortar" ? "М" : "А", gx, gy + .5);
+    }
 
     // лінійка
     if (ruler.length) {
@@ -308,7 +357,7 @@
         if (i) {
           const d = dist(ruler[i - 1], p); total += d;
           const [ax, ay] = toScreen(ruler[i - 1][0], ruler[i - 1][1]);
-          label(fmtM(d), (ax + sx) / 2, (ay + sy) / 2 - 12, "#ffe14a");
+          label(`${fmtM(d)} · ${Math.round(azimuth(ruler[i - 1], p))}°`, (ax + sx) / 2, (ay + sy) / 2 - 12, "#ffe14a");
         }
       });
       if (ruler.length > 1) { const [sx, sy] = toScreen(...ruler[ruler.length - 1]); label("Разом " + fmtM(total), sx, sy + 20, "#ffe14a"); }
@@ -329,6 +378,41 @@
     ctx.fillStyle = col; ctx.fillText(t, x, y);
   }
 
+  // ---------- вогнева задача ----------
+  function solution(t) {
+    const d = dist(art.gun, t), az = azimuth(art.gun, t), hg = heightAt(...art.gun), ht = heightAt(...t);
+    const w = ART[art.w], mils = [];
+    if (w) for (const arc of Object.keys(w.arcs)) { const m = milFor(art.w, arc, d); if (m != null) mils.push([arc, m]); }
+    return { d, az, azMil: Math.round(az / 360 * 6400) % 6400, dh: hg != null && ht != null ? ht - hg : null, mils };
+  }
+  const ARC_UA = { single: "", low: "настильна", high: "навісна" };
+  function saveArt() { try { localStorage.setItem("wardogs-art-" + MAPS[current].key, JSON.stringify(art)); } catch (e) {} }
+  function drawArt() {
+    const box = $("mArt");
+    if (tool !== "art" && !art.gun) { box.hidden = true; return; }
+    box.hidden = false;
+    const wsel = `<select id="mArtW" aria-label="Зброя">${Object.entries(ART).map(([k, w]) => `<option value="${k}"${k === art.w ? " selected" : ""}>${esc(w.name)} (${w.min}–${w.max} м)</option>`).join("")}</select>`;
+    let rows = "";
+    if (!art.gun) rows = `<p class="note">Клікни на карту, де стоїть гармата.</p>`;
+    else if (!art.targets.length) rows = `<p class="note">Гармата в квадраті ${square(...art.gun)}. Тепер клікни ціль.</p>`;
+    else rows = art.targets.map((t, i) => {
+      const s = solution(t);
+      const m = s.mils.length ? s.mils.map(([a, v]) => `<b>${v}</b> mil${ARC_UA[a] ? " " + ARC_UA[a] : ""}`).join(" · ") : `<span class="bad">поза дальністю</span>`;
+      return `<div class="artRow"><span class="n">${i + 1}</span><div><div>${m}</div><small>${fmtM(s.d)} · азимут ${s.az.toFixed(1)}° (${s.azMil} mil)${s.dh != null ? ` · ціль ${s.dh >= 0 ? "вище" : "нижче"} на ${Math.abs(Math.round(s.dh))} м` : ""} · ${square(...t)}</small></div><button type="button" data-del-t="${i}" aria-label="Прибрати ціль ${i + 1}">✕</button></div>`;
+    }).join("");
+    box.innerHTML = `<div class="artHead"><b>Вогнева задача</b>${wsel}</div>${rows}
+      <div class="artBtns"><button type="button" id="mArtClearT">Прибрати цілі</button><button type="button" id="mArtClearG">Прибрати гармату</button></div>
+      <p class="note">Таблиці стрільби спільноти для рівної місцевості. Якщо ціль вище за гармату, снаряд не долетить — бери ближчий кут і роби пристрілювальний постріл.</p>`;
+  }
+  $("mArt").addEventListener("change", e => { if (e.target.id === "mArtW") { art.w = e.target.value; saveArt(); drawArt(); draw(); } });
+  $("mArt").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.delT !== undefined) art.targets.splice(+b.dataset.delT, 1);
+    else if (b.id === "mArtClearT") art.targets = [];
+    else if (b.id === "mArtClearG") { art.gun = null; art.targets = []; }
+    saveArt(); drawArt(); draw();
+  });
+
   // ---------- показник під курсором ----------
   function readout() {
     if (!cursor) { $("mapRead").textContent = "Наведи на карту"; return; }
@@ -339,6 +423,10 @@
     if (f && geo) {
       const near = hq.filter(b => b[0] === f).map(b => dist([b[1], b[2]], cursor));
       if (near.length) t += ` · до штабу ${fmtM(Math.min(...near))}`;
+    }
+    if (art.gun && tool === "art") {
+      const d = dist(art.gun, cursor), m = Object.keys((ART[art.w] || { arcs: {} }).arcs).map(a => milFor(art.w, a, d)).filter(v => v != null);
+      t += ` · від гармати ${fmtM(d)}, ${Math.round(azimuth(art.gun, cursor))}°${m.length ? ", " + m.join("/") + " mil" : ", поза дальністю"}`;
     }
     if (tool === "ruler" && ruler.length) {
       const last = ruler[ruler.length - 1], hl = heightAt(...last);
@@ -384,10 +472,29 @@
     view.s = ns; view.ox = px - wx * ns; view.oy = py - (SIZE - wy) * ns;
     draw();
   }
+  // Точка під курсором, яку можна тягнути: гармата, цілі, точки лінійки, кола, мітки
+  function hitPoint(px, py) {
+    const near = (p, r = 14) => { if (!p) return false; const [sx, sy] = toScreen(p[0], p[1]); return Math.hypot(sx - px, sy - py) < r; };
+    for (let i = art.targets.length - 1; i >= 0; i--) if (near(art.targets[i])) return { arr: art.targets, i, save: saveArt };
+    if (near(art.gun)) return { obj: art, key: "gun", save: saveArt };
+    for (let i = ruler.length - 1; i >= 0; i--) if (near(ruler[i])) return { arr: ruler, i, after: drawProfile };
+    for (let i = marks.length - 1; i >= 0; i--) { const [sx, sy] = toScreen(marks[i].x, marks[i].y); if (Math.hypot(sx - px, sy + 13 - py) < 14 || Math.hypot(sx - px, sy - py) < 10) return { mark: marks[i] }; }
+    for (let i = circles.length - 1; i >= 0; i--) { const [sx, sy] = toScreen(circles[i].x, circles[i].y); if (Math.hypot(sx - px, sy - py) < 12) return { circle: circles[i] }; }
+    return null;
+  }
+  function movePoint(hp, w) {
+    if (hp.arr) hp.arr[hp.i] = w;
+    else if (hp.obj) hp.obj[hp.key] = w;
+    else if (hp.mark) { hp.mark.x = w[0]; hp.mark.y = w[1]; }
+    else if (hp.circle) { hp.circle.x = w[0]; hp.circle.y = w[1]; }
+    if (hp.after) hp.after();
+    if (hp.save) { hp.save(); drawArt(); }
+  }
   cv.addEventListener("pointerdown", e => {
     cv.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, pos(e));
-    if (pointers.size === 1) drag = { start: pos(e), ox: view.ox, oy: view.oy, moved: false };
+    if (e.button === 2) return;
+    if (pointers.size === 1) drag = { start: pos(e), ox: view.ox, oy: view.oy, moved: false, point: hitPoint(...pos(e)) };
     if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: view.s }; drag = null; }
   });
   cv.addEventListener("pointermove", e => {
@@ -400,7 +507,8 @@
     } else if (drag) {
       const dx = p[0] - drag.start[0], dy = p[1] - drag.start[1];
       if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
-      if (drag.moved) { view.ox = drag.ox + dx; view.oy = drag.oy + dy; }
+      if (drag.moved && drag.point) movePoint(drag.point, cursor);
+      else if (drag.moved) { view.ox = drag.ox + dx; view.oy = drag.oy + dy; }
       draw();
     } else if (tool === "ruler") draw();
     readout();
@@ -409,27 +517,34 @@
     const wasClick = drag && !drag.moved && pointers.size === 1;
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinch = null;
-    if (wasClick) click(toWorld(...pos(e)));
+    if (wasClick && !drag.point) click(toWorld(...pos(e)));
+    if (drag && drag.moved && drag.point && drag.point.mark) saveMarks();
     drag = null;
   });
   cv.addEventListener("pointercancel", e => { pointers.delete(e.pointerId); drag = null; pinch = null; });
   cv.addEventListener("pointerleave", () => { cursor = null; readout(); draw(); });
+  cv.addEventListener("contextmenu", e => { e.preventDefault(); undo(); });
+  cv.addEventListener("dblclick", e => { e.preventDefault(); if (tool === "pan") { const [px, py] = pos(e); zoomAt(px, py, 2); } });
   cv.addEventListener("wheel", e => { e.preventDefault(); const [px, py] = pos(e); zoomAt(px, py, e.deltaY < 0 ? 1.2 : 1 / 1.2); }, { passive: false });
 
   function click(w) {
     if (tool === "ruler") { ruler.push(w); drawProfile(); }
     else if (tool === "circle") circles.push({ x: w[0], y: w[1], r: +$("mRadius").value });
-    else if (tool === "mark") { marks.push({ x: w[0], y: w[1], label: ($("mLabel").value || "Точка").slice(0, 30) }); saveMarks(); drawMarks(); }
+    else if (tool === "mark") { marks.push({ x: w[0], y: w[1], type: $("mType").value, label: $("mLabel").value.trim().slice(0, 30) }); saveMarks(); drawMarks(); }
+    else if (tool === "art") { if (!art.gun) art.gun = w; else if (art.targets.length < 8) art.targets.push(w); saveArt(); drawArt(); }
     draw(); readout();
   }
 
   // ---------- мітки ----------
   function saveMarks() { try { localStorage.setItem("wardogs-marks-" + MAPS[current].key, JSON.stringify(marks)); } catch (e) {} }
   function drawMarks() {
-    $("mMarks").innerHTML = marks.length ? `<b>Мої мітки:</b> ` + marks.map((m, i) =>
-      `<span class="tag">${esc(m.label)} · ${square(m.x, m.y)} <button type="button" data-del="${i}" aria-label="Видалити ${esc(m.label)}">✕</button></span>`).join(" ") : "";
+    $("mMarks").innerHTML = marks.length ? `<b>Мої мітки:</b> ` + marks.map((m, i) => {
+      const [tn, col] = MTYPES[m.type] || MTYPES.point, name = m.label || tn;
+      return `<span class="tag"><i style="background:${col}"></i>${esc(name)} · ${square(m.x, m.y)} <button type="button" data-del="${i}" aria-label="Видалити ${esc(name)}">✕</button></span>`;
+    }).join(" ") + ` <button type="button" class="btnLine" id="mDelAll">Видалити всі</button>` : "";
   }
   $("mMarks").addEventListener("click", e => {
+    if (e.target.id === "mDelAll") { marks = []; saveMarks(); drawMarks(); draw(); return; }
     const b = e.target.closest("[data-del]"); if (!b) return;
     marks.splice(+b.dataset.del, 1); saveMarks(); drawMarks(); draw();
   });
@@ -441,6 +556,8 @@
     $("mapHint").textContent = HINTS[t];
     $("mRadiusBox").style.display = t === "circle" ? "" : "none";
     $("mLabelBox").style.display = t === "mark" ? "" : "none";
+    $("mTypeBox").style.display = t === "mark" ? "" : "none";
+    drawArt();
     cv.style.cursor = t === "pan" ? "grab" : "crosshair";
     draw();
   }
@@ -454,10 +571,67 @@
     const el = $("mapWrap");
     try { document.fullscreenElement ? await document.exitFullscreen() : await el.requestFullscreen(); } catch (e) { el.classList.toggle("pseudoFull"); }
   });
+  // скасувати останню дію інструмента
+  function undo() {
+    if (tool === "art" && art.targets.length) { art.targets.pop(); saveArt(); drawArt(); }
+    else if (tool === "art" && art.gun) { art.gun = null; saveArt(); drawArt(); }
+    else if (tool === "circle" && circles.length) circles.pop();
+    else if (tool === "mark" && marks.length) { marks.pop(); saveMarks(); drawMarks(); }
+    else if (ruler.length) { ruler.pop(); drawProfile(); }
+    draw(); readout();
+  }
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape") { ruler = []; drawProfile(); draw(); readout(); }
-    if (e.key === "Backspace" && tool === "ruler" && ruler.length && document.activeElement === document.body) { ruler.pop(); drawProfile(); draw(); }
+    if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase(), tools = { "1": "pan", "2": "ruler", "3": "circle", "4": "mark", "5": "art" };
+    if (tools[k]) setTool(tools[k]);
+    else if (k === "escape") { ruler = []; drawProfile(); draw(); readout(); }
+    else if (k === "z" || k === "backspace") { e.preventDefault(); undo(); }
+    else if (k === "f" || k === "а") $("mFull").click();
+    else if (k === "+" || k === "=") zoomAt(W / 2, H / 2, 1.4);
+    else if (k === "-") zoomAt(W / 2, H / 2, 1 / 1.4);
+    else if (k === "0") { fit(); draw(); }
   });
+
+  // ---------- пошук: квадрат, зона, вежа, штаб ----------
+  function flyTo(x, y, s) { view.s = Math.max(view.s, s); view.ox = W / 2 - x * view.s; view.oy = H / 2 - (SIZE - y) * view.s; draw(); }
+  $("mSearch").addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const q = e.target.value.trim().toLowerCase(); if (!q) return;
+    const g = q.match(/^([a-p])\s*(\d{1,2})$/i);
+    if (g && +g[2] >= 1 && +g[2] <= 16) { const cell = SIZE / 16; flyTo((g[1].charCodeAt(0) - 97 + .5) * cell, (+g[2] - .5) * cell, Math.min(W, H) / cell / 1.6); return; }
+    const cands = [];
+    if (geo) geo.zones.filter(z => z[1] > 0).forEach(z => cands.push([z[0], z[2], z[3], 30]));
+    MAPS[current].points.forEach(p => cands.push([p[1], p[2], p[3], 40]));
+    hq.forEach(b => cands.push(["штаб " + b[0], b[1], b[2], 20]));
+    marks.forEach(m => cands.push([m.label || (MTYPES[m.type] || MTYPES.point)[0], m.x, m.y, 30]));
+    const hit = cands.find(c => c[0].toLowerCase().includes(q));
+    if (hit) flyTo(hit[1], hit[2], hit[3]);
+    else { $("mapHint").textContent = `Не знайшов «${e.target.value}». Спробуй квадрат (H8), назву зони чи «Вежа 2».`; }
+  });
+
+  // ---------- поділитися: посилання з мітками, гарматою і цілями ----------
+  const r1 = v => Math.round(v * 100) / 100;
+  $("mShare").addEventListener("click", async () => {
+    const data = { m: MAPS[current].key, k: marks.map(m => [r1(m.x), r1(m.y), m.type || "point", m.label || ""]), w: art.w, g: art.gun && art.gun.map(r1), t: art.targets.map(t => t.map(r1)) };
+    const enc = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const url = location.href.split("#")[0] + "#plan=" + enc;
+    try { await navigator.clipboard.writeText(url); $("mapHint").textContent = "Посилання скопійовано — кинь другу, у нього відкриються ця карта, мітки й цілі."; }
+    catch (e) { history.replaceState(null, "", url); $("mapHint").textContent = "Посилання в адресному рядку — скопіюй його звідти."; }
+  });
+  function loadShared() {
+    const m = location.hash.match(/plan=([\w-]+)/); if (!m) return false;
+    try {
+      const d = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")))));
+      const i = MAPS.findIndex(x => x.key === d.m); if (i < 0) return false;
+      selectMap(i);
+      marks = (d.k || []).map(([x, y, type, label]) => ({ x, y, type, label }));
+      art = { w: d.w || "mortar", gun: d.g || null, targets: d.t || [] };
+      saveMarks(); saveArt(); drawMarks(); drawArt(); draw();
+      $("mapHint").textContent = "Відкрито план із посилання.";
+      return true;
+    } catch (e) { return false; }
+  }
 
   // ---------- розмір ----------
   function resize() {
@@ -483,7 +657,14 @@
     $("mapToCalc").href = `damage.html?dist=${m.dist}&scale=${m.dist <= 150 ? 150 : 600}`;
   }
 
+  // на телефоні панель шарів спочатку згорнута, щоб не закривати карту
+  if (window.innerWidth < 760) $("mPanel").open = false;
+  $("mType").innerHTML = Object.entries(MTYPES).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join("");
   $("mapTabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) selectMap(+b.dataset.i); });
   setTool("pan");
-  selectMap(0);
+  if (!loadShared()) {
+    let last = 0;
+    try { last = Math.max(0, MAPS.findIndex(m => m.key === localStorage.getItem("wardogs-map-last"))); } catch (e) {}
+    selectMap(last);
+  }
 })();

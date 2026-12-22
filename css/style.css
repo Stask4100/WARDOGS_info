@@ -264,3 +264,21 @@ footer p{margin:0 0 8px;max-width:90ch}
   .mapWrap .mapHint{display:none}
   .mapWrap{height:clamp(520px,80vh,900px)}
 }
+
+/* ---- карта: артилерія, типи міток, підказки клавіш ---- */
+.mArt{position:absolute;left:100px;bottom:44px;z-index:5;width:min(360px,calc(100% - 24px));max-height:46%;overflow:auto;background:rgba(18,23,16,.93);border:1px solid #3a4532;border-radius:8px;padding:10px 12px;font-size:13px;color:#ece6d2}
+.mArt .artHead{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.mArt select{background:#1f271b;color:#ece6d2;border:1px solid #3a4532;border-radius:6px;padding:4px 6px;font:inherit;max-width:210px}
+.mArt .artRow{display:grid;grid-template-columns:22px 1fr 26px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #2c3526}
+.mArt .artRow .n{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#ff3b30;color:#fff;font-weight:700;font-size:12px}
+.mArt .artRow b{font-size:17px;color:#fff}
+.mArt .artRow small{color:#b5ae98}
+.mArt .artRow button,.mArt .artBtns button{background:#26301f;color:#ece6d2;border:1px solid #3a4532;border-radius:6px;cursor:pointer;font:inherit;padding:3px 8px}
+.mArt .artBtns{display:flex;gap:6px;margin:8px 0 4px}
+.mArt .bad{color:#ff9a85}
+.mArt .note{color:#9e9883;font-size:12px;margin:4px 0}
+.mKeys{font-size:12px;color:#9e9883;line-height:1.45;margin:8px 0 0}
+#mSearch{width:100%}
+#mMarks .tag i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+#mMarks .btnLine{background:none;border:1px solid #3a4532;color:#b5ae98;border-radius:6px;padding:2px 8px;cursor:pointer;font:inherit;font-size:12px}
+@media (max-width:760px){.mArt{left:10px;top:112px;bottom:auto;max-height:30%;width:calc(100% - 20px);padding:8px 10px}.mArt p.note:last-child{display:none}.mArt .artBtns{margin:6px 0 0}}
