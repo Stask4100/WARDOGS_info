@@ -17,9 +17,8 @@
     board: ["Д", "Дошка розгортання", "#c9cbb4"]
   };
   // Шари: [id, назва, увімкнено за замовчуванням]
-  const LAYERS = [["relief", "Ігрова карта", 1], ["grid", "Сітка 1 км", 1], ["zones", "Control Zone", 1], ["bases", "Штаби фракцій", 1],
-    ["towers", "Вежі", 1], ["spawns", "Додаткові точки спавну", 0], ["fuel", "Заправки", 0], ["vendors", "Вендори й гаражі", 0], ["buildings", "Контури будівель", 0]];
-  // Головний штаб кожної фракції (за qrts.ru); решта точок спавну фракції — окремий шар
+  const LAYERS = [["relief", "Ігрова карта", 1], ["grid", "Сітка 1 км", 1], ["zones", "Можливі місця Control Zone", 1], ["bases", "Штаби фракцій", 1], ["towers", "Вежі", 1]];
+  // Головний штаб кожної фракції (за qrts.ru); інші точки спавну з файлів гри не показую
   const HQ = {
     bakurani:  { Valkyra: [118.37, 70.49], Manticore: [39.68, 77.48], Lonestar: [87.06, 32.72] },
     ozeti:     { Valkyra: [137.88, 67.26], Manticore: [68.42, 87.86], Lonestar: [83.68, 31.04] },
@@ -27,11 +26,11 @@
   };
   let hq = [], spawns = [];
   const HINTS = {
-    pan: "Тягни карту мишкою, колесо — зум. На телефоні — одним пальцем тягнути, двома зумити.",
-    ruler: "Клікай точки маршруту — побачиш довжину кожного відрізка, загальну і профіль висот під картою. Esc — скинути.",
-    circle: "Клікни, де стоїш, — намалюю коло вибраного радіуса (наприклад, дальність 100% урону зброї).",
-    mark: "Вибери тип мітки в панелі й клікни на карту. Мітки зберігаються в браузері; «Поділитися» дає посилання для друга.",
-    art: "Перший клік — де стоїть міномет або SPH-2, далі клікай цілі. Точки можна перетягувати, правий клік прибирає останню ціль."
+    pan: "Тягни карту мишкою, колесо — зум, подвійний клік — наблизити.",
+    ruler: "Клікай точки — побачиш відстань і азимут кожного відрізка. Esc — скинути.",
+    circle: "Клікни, де стоїш, — намалюю коло вибраного в «Шарах» радіуса.",
+    mark: "Клікни на карту — поставлю мітку. Тип і назва — в «Шарах».",
+    art: ""
   };
 
   const cv = $("mapCanvas"), ctx = cv.getContext("2d");
@@ -86,8 +85,8 @@
 
   // ---------- панель шарів і радіусів ----------
   $("mLayers").innerHTML = LAYERS.map(([id, name]) => `<label class="chk"><input type="checkbox" data-l="${id}"${layer[id] ? " checked" : ""}> ${name}</label>`).join("");
-  $("mLegend").innerHTML = `<span><i style="background:#6cc4ff"></i>Valkyra</span><span><i style="background:#8fd16a"></i>Manticore</span><span><i style="background:#ffcf5a"></i>Lonestar</span><span><i class="dia"></i>Вежа</span>` +
-    Object.values(MARK).map(([l, n, c]) => `<span><b style="color:${c}">${l}</b>${n}</span>`).join("");
+  $("mLegend").innerHTML = `<span class="wide"><i class="ring"></i>Можливе місце Control Zone: у матчі вона одна, гра вибирає одне з цих кіл</span>
+    <span><i style="background:#6cc4ff"></i>Штаб Valkyra</span><span><i style="background:#8fd16a"></i>Штаб Manticore</span><span><i style="background:#ffcf5a"></i>Штаб Lonestar</span><span><i class="dia"></i>Вежа</span>`;
   // колір і затемнення карти (запамʼятовується)
   try { const t = JSON.parse(localStorage.getItem("wardogs-map-tint") || "null"); if (t) { $("mSat").value = t[0]; $("mDark").value = t[1]; } } catch (e) {}
   function tintLabels() {
@@ -191,10 +190,10 @@
     try { marks = JSON.parse(localStorage.getItem("wardogs-marks-" + m.key) || "[]"); } catch (e) { marks = []; }
     try { art = Object.assign({ w: "mortar", gun: null, targets: [] }, JSON.parse(localStorage.getItem("wardogs-art-" + m.key) || "{}")); } catch (e) { art = { w: "mortar", gun: null, targets: [] }; }
     try { localStorage.setItem("wardogs-map-last", m.key); } catch (e) {}
-    $("mapImgNote").textContent = geo ? `Ігрова тактична карта, будівлі, бази, вендори й місця Control Zone — з відкритого архіву даних гри (збірка 26615518, github.com/warpuppies/wardogs-data). Зображення карти © BULKHEAD. Перепад висот ${Math.round(geo.zmax - geo.zmin)} м; висота під курсором рахується від найнижчої точки карти.` : "";
+    $("mapImgNote").textContent = geo ? `Карта, штаби й місця Control Zone — з відкритого архіву даних гри (github.com/warpuppies/wardogs-data). Зображення карти © BULKHEAD. Висота під курсором рахується від найнижчої точки карти.` : "";
     img = null;
     if (!(geo && geo.tiles)) loadImage(m.key);
-    fit(); draw(); drawMarks(); drawInfo(); drawProfile(); drawArt();
+    fit(); draw(); drawMarks(); drawProfile(); drawArt();
   }
 
   // ---------- малювання ----------
@@ -236,18 +235,6 @@
     }
 
     // будівлі (видно, коли наближено)
-    if (geo && layer.buildings && view.s > 4) {
-      ctx.fillStyle = "rgba(255,90,138,.18)"; ctx.strokeStyle = "rgba(255,90,138,.9)"; ctx.lineWidth = 1.5;
-      geo.buildings.forEach(b => {
-        ctx.beginPath();
-        for (let i = 0; i < b.length; i += 2) { const [sx, sy] = toScreen(b[i], b[i + 1]); i ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-      });
-    } else if (geo && layer.buildings) { // далеко: крапки
-      ctx.fillStyle = "rgba(255,90,138,.9)";
-      geo.buildings.forEach(b => { const [sx, sy] = toScreen(b[0], b[1]); ctx.fillRect(sx - 1, sy - 1, 2, 2); });
-    }
-
     // місця Control Zone
     const activeZones = geo ? geo.zones.filter(z => z[1] > 0) : [];
     if (geo && layer.zones) activeZones.forEach(([name, weight, x, y, r, hr], zi) => {
@@ -257,7 +244,6 @@
       ctx.fillStyle = "rgba(255,90,60,.07)";
       ctx.beginPath(); ctx.arc(sx, sy, r * view.s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.setLineDash([]);
-      if (view.s > 6) { ctx.beginPath(); ctx.arc(sx, sy, hr * view.s, 0, Math.PI * 2); ctx.stroke(); }
       if (view.s > 14) { // підписи розкладаю по верхній дузі, щоб не накладались
         const ang = -Math.PI / 2 + (zi - (activeZones.length - 1) / 2) * .55;
         label(name, sx + Math.cos(ang) * r * view.s, sy + Math.sin(ang) * r * view.s - 12, "#ff9a85");
@@ -278,15 +264,6 @@
       label(fmtM(c.r), sx, sy - r - 10, "#6cc4ff");
     });
 
-    // вендори, гаражі, заправки
-    if (geo) geo.marks.forEach(([k, x, y]) => {
-      if (k === "fuel" ? !layer.fuel : !layer.vendors) return;
-      if (view.s < 3) return;
-      const [sx, sy] = toScreen(x, y), [l, , c] = MARK[k];
-      ctx.fillStyle = "rgba(22,29,19,.85)"; ctx.fillRect(sx - 8, sy - 8, 16, 16);
-      ctx.fillStyle = c; ctx.font = "700 11px Inter, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(l, sx, sy + .5);
-    });
-
     // вежі
     if (layer.towers) MAPS[current].points.forEach(([, name, x, y]) => {
       const [sx, sy] = toScreen(x, y);
@@ -296,11 +273,6 @@
     });
 
     // бази
-    if (layer.spawns) spawns.forEach(([f, x, y]) => {
-      const [sx, sy] = toScreen(x, y);
-      dot(sx, sy, "#161d13", 6); dot(sx, sy, FCOL[f], 4.5);
-      if (view.s > 8) label("спавн " + f, sx, sy - 14, FCOL[f]);
-    });
     if (layer.bases) hq.forEach(([f, x, y]) => {
       const [sx, sy] = toScreen(x, y);
       ctx.fillStyle = "#161d13"; ctx.fillRect(sx - 10, sy - 10, 20, 20);
@@ -387,26 +359,29 @@
   }
   const ARC_UA = { single: "", low: "настильна", high: "навісна" };
   function saveArt() { try { localStorage.setItem("wardogs-art-" + MAPS[current].key, JSON.stringify(art)); } catch (e) {} }
+  let artMin = false;
   function drawArt() {
     const box = $("mArt");
-    if (tool !== "art" && !art.gun) { box.hidden = true; return; }
-    box.hidden = false;
-    const wsel = `<select id="mArtW" aria-label="Зброя">${Object.entries(ART).map(([k, w]) => `<option value="${k}"${k === art.w ? " selected" : ""}>${esc(w.name)} (${w.min}–${w.max} м)</option>`).join("")}</select>`;
+    const show = tool === "art" || !!art.gun;
+    box.hidden = !show; $("mapWrap").classList.toggle("artOn", show && !artMin); $("mapWrap").classList.toggle("artVis", show);
+    artStep();
+    if (!show) return;
+    const wsel = `<select id="mArtW" aria-label="Зброя">${Object.entries(ART).map(([k, w]) => `<option value="${k}"${k === art.w ? " selected" : ""}>${esc(w.name)} · ${w.min}–${w.max} м</option>`).join("")}</select>`;
+    const head = `<div class="artHead"><button type="button" id="mArtMin" class="artMin" aria-expanded="${!artMin}" title="${artMin ? "Розгорнути" : "Згорнути"}">${artMin ? "▸" : "▾"} Арта</button>${artMin ? `<span class="artSum">${art.targets.length ? art.targets.length + " ціл." : art.gun ? "гармата стоїть" : ""}</span>` : wsel}</div>`;
+    if (artMin) { box.innerHTML = head; return; }
     let rows = "";
-    if (!art.gun) rows = `<p class="note">Клікни на карту, де стоїть гармата.</p>`;
-    else if (!art.targets.length) rows = `<p class="note">Гармата в квадраті ${square(...art.gun)}. Тепер клікни ціль.</p>`;
-    else rows = art.targets.map((t, i) => {
+    if (art.targets.length) rows = art.targets.map((t, i) => {
       const s = solution(t);
-      const m = s.mils.length ? s.mils.map(([a, v]) => `<b>${v}</b> mil${ARC_UA[a] ? " " + ARC_UA[a] : ""}`).join(" · ") : `<span class="bad">поза дальністю</span>`;
-      return `<div class="artRow"><span class="n">${i + 1}</span><div><div>${m}</div><small>${fmtM(s.d)} · азимут ${s.az.toFixed(1)}° (${s.azMil} mil)${s.dh != null ? ` · ціль ${s.dh >= 0 ? "вище" : "нижче"} на ${Math.abs(Math.round(s.dh))} м` : ""} · ${square(...t)}</small></div><button type="button" data-del-t="${i}" aria-label="Прибрати ціль ${i + 1}">✕</button></div>`;
+      const m = s.mils.length ? s.mils.map(([a, v]) => `<b>${v}</b><small>${ARC_UA[a] ? " " + ARC_UA[a] : " mil"}</small>`).join(" / ") : `<span class="bad">поза дальністю</span>`;
+      return `<div class="artRow"><span class="n">${i + 1}</span><div class="artMain"><div>${m}</div><small>${fmtM(s.d)} · ${s.az.toFixed(1)}°${s.dh != null && Math.abs(s.dh) >= 5 ? ` · ціль ${s.dh > 0 ? "вище" : "нижче"} на ${Math.abs(Math.round(s.dh))} м` : ""}</small></div><button type="button" data-del-t="${i}" aria-label="Прибрати ціль ${i + 1}">✕</button></div>`;
     }).join("");
-    box.innerHTML = `<div class="artHead"><b>Вогнева задача</b>${wsel}</div>${rows}
-      <div class="artBtns"><button type="button" id="mArtClearT">Прибрати цілі</button><button type="button" id="mArtClearG">Прибрати гармату</button></div>
-      <p class="note">Таблиці стрільби спільноти для рівної місцевості. Якщо ціль вище за гармату, снаряд не долетить — бери ближчий кут і роби пристрілювальний постріл.</p>`;
+    box.innerHTML = head + rows + (art.gun ? `<div class="artBtns"><button type="button" id="mArtClearT">Нові цілі</button><button type="button" id="mArtClearG">Перенести гармату</button></div>` : "") +
+      (art.targets.length ? `<p class="note">Кут — у мілах, азимут — куди повернути від півночі. Таблиці для рівної землі: ціль вище — може недолетіти.</p>` : "");
   }
   $("mArt").addEventListener("change", e => { if (e.target.id === "mArtW") { art.w = e.target.value; saveArt(); drawArt(); draw(); } });
   $("mArt").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
+    if (b.id === "mArtMin") { artMin = !artMin; drawArt(); return; }
     if (b.dataset.delT !== undefined) art.targets.splice(+b.dataset.delT, 1);
     else if (b.id === "mArtClearT") art.targets = [];
     else if (b.id === "mArtClearG") { art.gun = null; art.targets = []; }
@@ -419,11 +394,6 @@
     const [x, y] = cursor, h = heightAt(x, y);
     let t = `Квадрат ${square(x, y)} · X ${(x / 10).toFixed(2)} км · Y ${(y / 10).toFixed(2)} км`;
     if (h != null) t += ` · висота ${Math.round(h)} м`;
-    const f = $("mBase").value;
-    if (f && geo) {
-      const near = hq.filter(b => b[0] === f).map(b => dist([b[1], b[2]], cursor));
-      if (near.length) t += ` · до штабу ${fmtM(Math.min(...near))}`;
-    }
     if (art.gun && tool === "art") {
       const d = dist(art.gun, cursor), m = Object.keys((ART[art.w] || { arcs: {} }).arcs).map(a => milFor(art.w, a, d)).filter(v => v != null);
       t += ` · від гармати ${fmtM(d)}, ${Math.round(azimuth(art.gun, cursor))}°${m.length ? ", " + m.join("/") + " mil" : ", поза дальністю"}`;
@@ -531,7 +501,15 @@
     if (tool === "ruler") { ruler.push(w); drawProfile(); }
     else if (tool === "circle") circles.push({ x: w[0], y: w[1], r: +$("mRadius").value });
     else if (tool === "mark") { marks.push({ x: w[0], y: w[1], type: $("mType").value, label: $("mLabel").value.trim().slice(0, 30) }); saveMarks(); drawMarks(); }
-    else if (tool === "art") { if (!art.gun) art.gun = w; else if (art.targets.length < 8) art.targets.push(w); saveArt(); drawArt(); }
+    else if (tool === "art") {
+      if (!art.gun) {
+        art.gun = w;
+        // наближаю так, щоб усе коло дальності гармати влізло на екран
+        const g = ART[art.w], fitS = g ? Math.min(W, H) * .36 / (g.max / 100) : view.s;
+        if (view.s < fitS) { view.s = fitS; view.ox = W / 2 - w[0] * view.s; view.oy = H / 2 - (SIZE - w[1]) * view.s; }
+      } else if (art.targets.length < 8) art.targets.push(w);
+      saveArt(); drawArt();
+    }
     draw(); readout();
   }
 
@@ -550,10 +528,22 @@
   });
 
   // ---------- інструменти ----------
+  // Підказка під вкладками карт: зникає за 5 с, крім кроків арти
+  let hintTimer = 0;
+  function hint(text, keep) {
+    const el = $("mapHint"); clearTimeout(hintTimer);
+    el.textContent = text || ""; el.classList.toggle("show", !!text);
+    if (text && !keep) hintTimer = setTimeout(() => el.classList.remove("show"), 5000);
+  }
+  function artStep() {
+    if (tool !== "art") return;
+    const w = ART[art.w];
+    hint(!art.gun ? `Крок 1: клікни, де стоїть ${w ? w.name.replace(/^./, c => c.toLowerCase()) : "гармата"}` : !art.targets.length ? "Крок 2: клікни ціль — побачиш кут прицілу" : "", true);
+  }
   function setTool(t) {
     tool = t;
     $("mTool").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
-    $("mapHint").textContent = HINTS[t];
+    hint(HINTS[t]);
     $("mRadiusBox").style.display = t === "circle" ? "" : "none";
     $("mLabelBox").style.display = t === "mark" ? "" : "none";
     $("mTypeBox").style.display = t === "mark" ? "" : "none";
@@ -566,7 +556,6 @@
   $("mZoomOut").addEventListener("click", () => zoomAt(W / 2, H / 2, 1 / 1.4));
   $("mReset").addEventListener("click", () => { fit(); draw(); });
   $("mClear").addEventListener("click", () => { ruler = []; circles = []; drawProfile(); draw(); readout(); });
-  $("mBase").addEventListener("change", readout);
   $("mFull").addEventListener("click", async () => {
     const el = $("mapWrap");
     try { document.fullscreenElement ? await document.exitFullscreen() : await el.requestFullscreen(); } catch (e) { el.classList.toggle("pseudoFull"); }
@@ -607,7 +596,7 @@
     marks.forEach(m => cands.push([m.label || (MTYPES[m.type] || MTYPES.point)[0], m.x, m.y, 30]));
     const hit = cands.find(c => c[0].toLowerCase().includes(q));
     if (hit) flyTo(hit[1], hit[2], hit[3]);
-    else { $("mapHint").textContent = `Не знайшов «${e.target.value}». Спробуй квадрат (H8), назву зони чи «Вежа 2».`; }
+    else { hint(`Не знайшов «${e.target.value}». Спробуй квадрат (H8), назву зони чи «Вежа 2».`); }
   });
 
   // ---------- поділитися: посилання з мітками, гарматою і цілями ----------
@@ -616,8 +605,8 @@
     const data = { m: MAPS[current].key, k: marks.map(m => [r1(m.x), r1(m.y), m.type || "point", m.label || ""]), w: art.w, g: art.gun && art.gun.map(r1), t: art.targets.map(t => t.map(r1)) };
     const enc = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     const url = location.href.split("#")[0] + "#plan=" + enc;
-    try { await navigator.clipboard.writeText(url); $("mapHint").textContent = "Посилання скопійовано — кинь другу, у нього відкриються ця карта, мітки й цілі."; }
-    catch (e) { history.replaceState(null, "", url); $("mapHint").textContent = "Посилання в адресному рядку — скопіюй його звідти."; }
+    try { await navigator.clipboard.writeText(url); hint("Посилання скопійовано — кинь другу, у нього відкриються ця карта, мітки й цілі."); }
+    catch (e) { history.replaceState(null, "", url); hint("Посилання в адресному рядку — скопіюй його звідти."); }
   });
   function loadShared() {
     const m = location.hash.match(/plan=([\w-]+)/); if (!m) return false;
@@ -628,7 +617,7 @@
       marks = (d.k || []).map(([x, y, type, label]) => ({ x, y, type, label }));
       art = { w: d.w || "mortar", gun: d.g || null, targets: d.t || [] };
       saveMarks(); saveArt(); drawMarks(); drawArt(); draw();
-      $("mapHint").textContent = "Відкрито план із посилання.";
+      hint("Відкрито план із посилання.");
       return true;
     } catch (e) { return false; }
   }
@@ -645,20 +634,9 @@
   }
   new ResizeObserver(resize).observe(cv.parentElement);
 
-  // ---------- опис карти ----------
-  function drawInfo() {
-    const m = MAPS[current];
-    $("mapFacts").innerHTML = `<div><b>${esc(m.towers)}</b><small>вежі</small></div><div><b>${esc(m.play)}</b><small>ігрова зона</small></div><div><b>${esc(m.range)}</b><small>дистанція боїв</small></div>`;
-    $("mapZones").innerHTML = `<p class="note" style="margin-top:0">${esc(m.reg)} · ${esc(m.size)}</p>` + m.zones.map(([a, b]) => `<div class="zone"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("");
-    const zl = geo ? `<p class="note">Червоні кола — місця, де може зʼявитись Control Zone (з файлів гри), маленьке коло всередині — Hot Zone. Квадрати — штаби фракцій; додаткові точки спавну, заправки й гаражі вмикаються в панелі «Шари».</p>` : "";
-    $("mapTips").innerHTML = m.tips.map(t => `<p style="margin:0 0 8px">${esc(t)}</p>`).join("") + zl +
-      `<p class="note">Вежі в активній Control Zone дають по цифрі коду. Збери всі й введи код біля своєї вежі, щоб притягнути Hot Zone до себе.</p>`;
-    $("mapToCalc").textContent = `Показати урон на ${m.dist} м`;
-    $("mapToCalc").href = `damage.html?dist=${m.dist}&scale=${m.dist <= 150 ? 150 : 600}`;
-  }
-
-  // на телефоні панель шарів спочатку згорнута, щоб не закривати карту
-  if (window.innerWidth < 760) $("mPanel").open = false;
+  // панель «Шари» пам'ятає, відкрита вона чи ні (на телефоні завжди згорнута на старті)
+  try { if (window.innerWidth >= 760 && localStorage.getItem("wardogs-map-panel") === "1") $("mPanel").open = true; } catch (e) {}
+  $("mPanel").addEventListener("toggle", () => { try { localStorage.setItem("wardogs-map-panel", $("mPanel").open ? "1" : "0"); } catch (e) {} });
   $("mType").innerHTML = Object.entries(MTYPES).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join("");
   $("mapTabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) selectMap(+b.dataset.i); });
   setTool("pan");
