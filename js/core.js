@@ -58,14 +58,38 @@
     return 1 - (1 - w.fl) * (d - w.f) / (w.e - w.f);
   };
 
+  // ---------- Зони тіла, броня і набої (дані в js/data/ballistics.js) ----------
+  const B = D;
+  // Калібр зброї для бронебійних набоїв: high / mid / low
+  WD.caliber = w => (B.caliberByName || {})[w.n] || (B.caliberByClass || {})[w.c] || "mid";
+  // Множник зони відносно верху грудей. Старі ключі: belly = середина торсу, limb = плече/стегно
+  const ALIAS = { belly: "midT", limb: "uarm" };
+  WD.zoneMul = function (w, zone) {
+    const head = D.classes[w.c].h;
+    zone = ALIAS[zone] || zone;
+    if (zone === "head") return head;
+    if (zone === "neck") return head * (B.neckFromHead || .75);
+    const z = (B.bodyZones || []).find(x => x[0] === zone);
+    return z ? z[2] : 1;
+  };
+  // Урон після броні. raw — урон влучання без набоїв і броні, red — захист броні (0.3 = 30%),
+  // isHelm — влучання в шолом, cal — калібр. Якщо броні немає або вона зламана — red = 0.
+  WD.armorDamage = function (raw, ammo, red, isHelm, cal) {
+    const R = (B.ammoRules || {})[ammo] || { dmg: 1 };
+    if (!red) return raw * R.dmg;
+    if (ammo === "ap") return raw * R.dmg * (1 - red * (1 - ((B.apIgnore || {})[cal] || .4)));
+    if (ammo === "hp") {
+      const h = B.hpArmor;
+      return raw * R.dmg * (1 - (isHelm ? h.helm : h.vest)) * (1 - h.extra) * (1 - Math.min(.9, red * h.armorMul));
+    }
+    return raw * (1 - red);
+  };
+
   // Урон одного влучання. vest/helm — відсоток броні (0, 30, 40, 50, 60)
   WD.hit = function (w, d, zone, ammoKey, vest, helm) {
-    const z = D.zones.find(x => x[0] === zone);
-    const zoneMul = zone === "head" ? D.classes[w.c].h : z[2];
-    const a = D.ammo.find(x => x[0] === ammoKey);
+    const raw = w.d * WD.zoneMul(w, zone) * WD.falloff(w, d);
     const armor = zone === "head" ? helm : zone === "limb" ? 0 : vest;
-    const reduction = Math.min(.9, armor / 100 * a[3]);
-    return w.d * zoneMul * WD.falloff(w, d) * a[2] * (1 - reduction);
+    return WD.armorDamage(raw, ammoKey, armor / 100, zone === "head", WD.caliber(w));
   };
   WD.shotsToKill = dmg => dmg > 0 ? Math.ceil(HP / dmg - 1e-9) : Infinity;
   WD.ttk = (w, n) => n === Infinity ? Infinity : (n - 1) * 60 / w.rpm;

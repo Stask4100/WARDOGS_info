@@ -81,3 +81,9 @@ wardogs.tools, wardogtools.gg, wardo.gs, патчноути Season 3 і 0.3.3, a
 Таблиці стрільби — `js/data/artillery.js`, взяті з github.com/apollyon-sys/wardogs-calculator
 (MIT License, Copyright (c) 2026 Apollyon). Щоб оновити — заміни масиви `[дистанція_м, mil]`.
 Кнопка «Поділитися» кодує мітки, гармату й цілі в посилання (`maps.html#plan=...`).
+
+## Тир (damage.html)
+Модель людини з 12 зонами: клік по зоні показує влучання до смерті, час, урон і знос броні постріл за пострілом.
+- Зони, броня, AP/HP і знос — `js/data/ballistics.js` (тести спільноти: boostroom, u4gm, allthings.how, metabot).
+- Віджет — `js/widgets/range.js` (`WD.mountRange(el)`); формули урону — `WD.zoneMul`, `WD.armorDamage`, `WD.hit` у `js/core.js`.
+- Посилання: `damage.html?w=FAL&dist=300`.

@@ -5,7 +5,7 @@
 (function () {
   const page = document.body.dataset.page || "";
   const TOOLS = [
-    ["damage", "Урон на відстані"],
+    ["damage", "Тир і урон"],
     ["loadout", "Конструктор"],
     ["weapons", "Зброя і топ"],
     ["mechanics", "Приховані механіки"],

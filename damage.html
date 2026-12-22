@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Урон на відстані · WARDOGS шпаргалка</title>
+<title>Тир і урон на відстані · WARDOGS шпаргалка</title>
 <meta name="description" content="Калькулятор урону WARDOGS: падіння урону з дистанцією, броня, набої, кількість влучань і час на вбивство.">
 <link rel="stylesheet" href="css/style.css">
 <!-- Дані (однакові для всіх сторінок): міняй цифри в js/data/ -->
@@ -15,13 +15,22 @@
 <script src="js/data/maps.js"></script>
 <script src="js/data/guides.js"></script>
 <script src="js/data/economy.js"></script>
+<script src="js/data/ballistics.js"></script>
 </head>
 <body data-page="damage">
 <script src="js/layout.js"></script>
 <main>
+<section id="range">
+  <div class="wrap">
+    <h1>Тир: куди стріляти</h1>
+    <p class="lead">Вибери ствол, дистанцію, набої і броню цілі, потім клікни по частині тіла на модельці. Побачиш, скільки влучань треба, за який час падає ціль і як з кожним пострілом зношується броня. Число на кожній зоні — влучання до смерті, синя штриховка — зона під бронею.</p>
+    <div id="rangeApp"></div>
+    <p class="note">Множники зон, захист і знос броні взято з тестів гравців (boostroom, u4gm, allthings.how, metabot): BULKHEAD ці цифри офіційно не публікує. Шия захищена тільки шоломом 3–4 рівня, таз і плечі — тільки жилетом 4 рівня, передпліччя, кисті й ноги броня не закриває ніколи. Вважай результат орієнтиром ±10%.</p>
+  </div>
+</section>
 <section id="damage">
   <div class="wrap">
-    <h1>Скільки урону дійде до цілі</h1>
+    <h2>Порівняння стволів на графіку</h2>
     <p class="lead">Вибери до трьох стволів, зону влучання, броню і набої. Графік показує урон одного влучання на кожній дистанції, таблиця під ним рахує, скільки пострілів і часу треба на вбивство (100 HP).</p>
     <div class="dmgGrid">
       <div class="card">
@@ -49,6 +58,8 @@
 </main>
 
 <script src="js/core.js"></script>
+<script src="js/widgets/range.js"></script>
 <script src="js/pages/damage.js"></script>
+<script>WD.mountRange(document.getElementById("rangeApp"));</script>
 </body>
 </html>

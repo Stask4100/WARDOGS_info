@@ -282,3 +282,48 @@ footer p{margin:0 0 8px;max-width:90ch}
 #mMarks .tag i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
 #mMarks .btnLine{background:none;border:1px solid #3a4532;color:#b5ae98;border-radius:6px;padding:2px 8px;cursor:pointer;font:inherit;font-size:12px}
 @media (max-width:760px){.mArt{left:10px;top:112px;bottom:auto;max-height:30%;width:calc(100% - 20px);padding:8px 10px}.mArt p.note:last-child{display:none}.mArt .artBtns{margin:6px 0 0}}
+
+/* ---- Тир: модель людини ---- */
+.rgGrid{display:grid;grid-template-columns:minmax(240px,340px) minmax(0,1fr);gap:16px;margin-bottom:16px}
+@media(max-width:860px){.rgGrid{grid-template-columns:minmax(0,1fr)}}
+.rgBody{background:light-dark(#2a3324,#151b12);border-radius:10px;padding:14px 10px 10px;color:#ece6d2;display:flex;flex-direction:column;align-items:center}
+.rgBody svg{width:100%;max-width:300px;height:auto;display:block}
+.rgBody .note{color:#b5ae98;margin:6px 0 0;text-align:center}
+.rgZone{cursor:pointer;outline:none}
+.rgZone>*{stroke:#11160e;stroke-width:1.5;transition:filter .12s}
+.rgZone:hover>*,.rgZone:focus-visible>*{filter:brightness(1.18)}
+.rgZone.armored>*:first-child{stroke:#6cc4ff;stroke-width:3}
+.rgZone .hatch{stroke:none;pointer-events:none}
+.rgZone.sel>*:first-child{stroke:#ffffff;stroke-width:4}
+#rgLabels text{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600;fill:#161d13;paint-order:stroke;stroke:rgba(255,255,255,.55);stroke-width:2.5px}
+.rgLegend{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center;font-size:12px;margin-top:8px}
+.rgLegend span{display:inline-flex;align-items:center;gap:4px}
+.rgLegend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.rgLegend .rgArm i{background:repeating-linear-gradient(45deg,rgba(108,196,255,.6) 0 2px,transparent 2px 5px);border:2px solid #6cc4ff}
+.rgSide{display:grid;gap:16px;align-content:start}
+.rgDists button,.rgPresets button{min-width:0;font-size:14px;padding:6px 8px}
+.rgOut .rgZoneName{font-family:Oswald,"Arial Narrow",sans-serif;font-size:26px;font-weight:600}
+.rgOut .rgZoneName small{font-size:16px;color:var(--mute);font-family:Inter,sans-serif;font-weight:500}
+.rgBig{display:flex;align-items:baseline;gap:10px;margin:2px 0 10px}
+.rgBig b{font-family:Oswald,"Arial Narrow",sans-serif;font-size:56px;line-height:1;color:var(--acc)}
+.rgBig span{color:var(--mute)}
+.rgStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:520px){.rgStats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rgStats div{border:1px solid var(--line);border-radius:8px;padding:8px}
+.rgStats span{display:block;font-size:12px;color:var(--mute)}
+.rgStats b{font-size:20px;font-variant-numeric:tabular-nums}
+.rgLogBox{margin-bottom:16px}
+.rgLogBox td,#rgTable td{font-variant-numeric:tabular-nums}
+.rgHp,.rgDur{display:inline-block;width:70px;height:8px;border-radius:4px;background:var(--line);vertical-align:middle;margin-right:6px;overflow:hidden}
+.rgHp i{display:block;height:100%;background:#e5383b}
+.rgDur i{display:block;height:100%;background:#6cc4ff}
+.muted{color:var(--mute)}
+#rgTable tr[data-z]{cursor:pointer}
+#rgTable tr.on td{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.rgDot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+@media(max-width:560px){
+  .rgBody svg{max-height:440px}
+  .rgSide .row2{grid-template-columns:minmax(0,1fr)}
+  .rgHp,.rgDur{width:36px}
+  .rgLogBox td{white-space:nowrap}
+}
